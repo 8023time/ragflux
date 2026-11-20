@@ -1,9 +1,10 @@
 /**
  * 文档上传登记、预览下载、解析进度。解析本身由 Worker 执行。
  */
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { ParseIdPipe } from '@libs/shared/common';
+import { AuthGuard } from '@libs/shared/auth';
 import { BatchDocumentStatusDto } from './dto/batch-document-status.dto.js';
 import { CreateUploadUrlDto } from './dto/create-upload-url.dto.js';
 import { RegisterDocumentDto } from './dto/register-document.dto.js';
@@ -29,7 +30,7 @@ export class DocumentController {
 
   @Get('datasets/:datasetId/documents')
   /** GET /datasets/:datasetId/documents：列出知识库文档。 */
-  list(@Req() req: Request, @Param('datasetId', ParseIntPipe) datasetId: number) {
+  list(@Req() req: Request, @Param('datasetId', ParseIdPipe) datasetId: string) {
     return this.documentService.list(req.user.userId, datasetId);
   }
 
@@ -37,7 +38,7 @@ export class DocumentController {
   /** POST /datasets/:datasetId/documents：登记已上传文档。 */
   register(
     @Req() req: Request,
-    @Param('datasetId', ParseIntPipe) datasetId: number,
+    @Param('datasetId', ParseIdPipe) datasetId: string,
     @Body() body: RegisterDocumentDto,
   ) {
     return this.documentService.register(req.user.userId, datasetId, body);
@@ -45,49 +46,49 @@ export class DocumentController {
 
   @Get('documents/:documentId/preview')
   /** GET /documents/:documentId/preview：获取文档预览链接。 */
-  preview(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  preview(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.preview(req.user.userId, documentId);
   }
 
   @Get('documents/:documentId/download')
   /** GET /documents/:documentId/download：获取文档下载链接。 */
-  download(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  download(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.download(req.user.userId, documentId);
   }
 
   @Get('documents/:documentId/progress')
   /** GET /documents/:documentId/progress：获取文档解析进度。 */
-  progress(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  progress(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.progress(req.user.userId, documentId);
   }
 
   @Post('documents/:documentId/parse')
   /** POST /documents/:documentId/parse：重新提交文档解析任务。 */
-  parse(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  parse(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.parse(req.user.userId, documentId);
   }
 
   @Post('documents/:documentId/stop')
   /** POST /documents/:documentId/stop：停止文档解析任务。 */
-  stop(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  stop(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.stop(req.user.userId, documentId);
   }
 
   @Get('documents/:documentId')
   /** GET /documents/:documentId：获取文档详情。 */
-  detail(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  detail(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.detail(req.user.userId, documentId);
   }
 
   @Put('documents/:documentId')
   /** PUT /documents/:documentId：更新文档启用状态。 */
-  update(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number, @Body() body: UpdateDocumentDto) {
+  update(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string, @Body() body: UpdateDocumentDto) {
     return this.documentService.update(req.user.userId, documentId, body);
   }
 
   @Delete('documents/:documentId')
   /** DELETE /documents/:documentId：删除文档及其存储对象。 */
-  remove(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  remove(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.documentService.remove(req.user.userId, documentId);
   }
 }

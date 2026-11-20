@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '@libs/auth';
-import { ResponseModule } from '@libs/common';
-import { DatabaseModule } from '@libs/database';
+import { AuthModule } from '@libs/shared/auth';
+import { ResponseModule } from '@libs/shared/common';
+import { DatabaseModule } from '@libs/shared/database';
 import { DatasetModule } from '../dataset/dataset.module.js';
 import { DocumentModule } from '../document/document.module.js';
 import { ChunkController } from './chunk.controller.js';

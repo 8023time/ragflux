@@ -1,12 +1,12 @@
 /**
  * 会话和历史消息。用户编号来自登录态，不从请求体读取。
  */
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { ParseIdPipe } from '@libs/shared/common';
+import { AuthGuard } from '@libs/shared/auth';
 import { CreateSessionDto } from './dto/create-session.dto.js';
 import { ListSessionDto } from './dto/list-session.dto.js';
-import { UpdateSessionDto } from './dto/update-session.dto.js';
 import { SessionService } from './session.service.js';
 
 @Controller('sessions')
@@ -26,21 +26,15 @@ export class SessionController {
     return this.sessionService.create(req.user.userId, body);
   }
 
-  @Put(':sessionId')
-  /** PUT /sessions/:sessionId：更新会话标题。 */
-  update(@Req() req: Request, @Param('sessionId', ParseIntPipe) sessionId: number, @Body() body: UpdateSessionDto) {
-    return this.sessionService.update(req.user.userId, sessionId, body);
-  }
-
   @Delete(':sessionId')
   /** DELETE /sessions/:sessionId：删除会话及其消息。 */
-  remove(@Req() req: Request, @Param('sessionId', ParseIntPipe) sessionId: number) {
+  remove(@Req() req: Request, @Param('sessionId', ParseIdPipe) sessionId: string) {
     return this.sessionService.remove(req.user.userId, sessionId);
   }
 
   @Get(':sessionId/messages')
   /** GET /sessions/:sessionId/messages：获取会话消息和引用。 */
-  messages(@Req() req: Request, @Param('sessionId', ParseIntPipe) sessionId: number) {
+  messages(@Req() req: Request, @Param('sessionId', ParseIdPipe) sessionId: string) {
     return this.sessionService.messages(req.user.userId, sessionId);
   }
 }

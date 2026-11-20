@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { ParseIdPipe } from '@libs/shared/common';
+import { AuthGuard } from '@libs/shared/auth';
 import { DatasetService } from './dataset.service.js';
 import { CreateDatasetDto } from './dto/create-dataset.dto.js';
 import { DeleteDatasetDto } from './dto/delete-dataset.dto.js';
@@ -13,9 +14,9 @@ export class DatasetController {
   constructor(private readonly datasetService: DatasetService) {}
 
   @Get()
-  /** GET /datasets：列出当前用户的知识库。 */
-  list(@Req() req: Request, @Query() _query: ListDatasetDto) {
-    return this.datasetService.list(req.user.userId);
+  /** GET /datasets：分页查询当前用户的知识库。 */
+  list(@Req() req: Request, @Query() query: ListDatasetDto) {
+    return this.datasetService.list(req.user.userId, query);
   }
 
   @Post()
@@ -26,7 +27,7 @@ export class DatasetController {
 
   @Put(':datasetId')
   /** PUT /datasets/:datasetId：更新知识库配置。 */
-  update(@Req() req: Request, @Param('datasetId', ParseIntPipe) datasetId: number, @Body() body: UpdateDatasetDto) {
+  update(@Req() req: Request, @Param('datasetId', ParseIdPipe) datasetId: string, @Body() body: UpdateDatasetDto) {
     return this.datasetService.update(req.user.userId, datasetId, body);
   }
 

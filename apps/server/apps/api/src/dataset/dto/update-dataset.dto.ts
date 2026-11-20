@@ -1,4 +1,5 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
+import { businessIdPattern } from '@libs/shared/common';
 import type { UpdateDatasetRequest } from '@ragflux/shared/dataset';
 
 export class UpdateDatasetDto implements UpdateDatasetRequest {
@@ -18,18 +19,19 @@ export class UpdateDatasetDto implements UpdateDatasetRequest {
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: '嵌入模型不正确' })
-  @Min(1, { message: '嵌入模型不正确' })
-  embedModelId?: number | null;
+  @IsString({ message: '嵌入模型不正确' })
+  @Matches(businessIdPattern, { message: '嵌入模型不正确' })
+  embedModelId?: string | null;
 
   @IsOptional()
   @IsString({ message: '嵌入模型标识不正确' })
   embedModel?: string;
 
   @IsOptional()
-  @IsInt({ message: '视觉模型不正确' })
-  @Min(0, { message: '视觉模型不正确' })
-  visionModelId?: number;
+  @IsString({ message: '视觉模型不正确' })
+  @ValidateIf((_, value) => value !== '')
+  @Matches(businessIdPattern, { message: '视觉模型不正确' })
+  visionModelId?: string;
 
   @IsOptional()
   @IsString({ message: '视觉模型标识不正确' })

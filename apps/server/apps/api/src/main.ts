@@ -1,9 +1,9 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import type { AppConfig } from '@libs/config';
+import type { AppConfig } from '@libs/shared/config';
 import { ApiModule } from './api.module.js';
-import { HttpResponseInterceptor, HttpExceptionFilter } from '@libs/common';
+import { HttpResponseInterceptor, HttpExceptionFilter } from '@libs/shared/common';
 
 async function bootstrap() {
   const logger = new Logger('Api');

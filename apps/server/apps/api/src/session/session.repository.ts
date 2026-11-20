@@ -3,7 +3,8 @@
  * 删除会话时同时删掉它的消息和引用。
  */
 import { Injectable } from '@nestjs/common';
-import { DatabaseService } from '@libs/database';
+import { createId } from '@libs/shared/common';
+import { DatabaseService } from '@libs/shared/database';
 
 export type CitationInput = {
   position: number;
@@ -15,15 +16,15 @@ export type CitationInput = {
 export class SessionRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /** 查询当前用户的会话，可按知识库筛选。
+  /** 查询当前用户的会话，可按知识库筛选。只选择侧边栏用到的列。
    * @param userId 当前用户编号
    * @param datasetId 可选知识库编号
    * @returns 会话列表
    */
-  listByUser(userId: number, datasetId?: number) {
+  listByUser(userId: string, datasetId?: string) {
     const query = this.database.client.orm.public.Session.where((row) => row.userId.eq(userId));
     const scoped = datasetId === undefined ? query : query.where((row) => row.datasetId.eq(datasetId));
-    return scoped.orderBy((row) => row.id.desc()).all();
+    return scoped.orderBy((row) => row.id.desc()).select('id', 'datasetId', 'title', 'status').all();
   }
 
   /** 查询当前用户的指定会话。
@@ -31,18 +32,20 @@ export class SessionRepository {
    * @param sessionId 会话编号
    * @returns 会话记录，不存在时返回 null
    */
-  findByUser(userId: number, sessionId: number) {
+  findByUser(userId: string, sessionId: string) {
     return this.database.client.orm.public.Session.where((row) => row.userId.eq(userId))
       .where((row) => row.id.eq(sessionId))
       .first();
   }
 
-  /** 创建会话记录。
-   * @param data 会话数据
+  /**
+   * 创建正式会话。
+   * 编号在这里用 createId 生成，不使用前端的临时编号。
+   * @param data 会话数据，包含用户、知识库和会话名称
    * @returns 新建的会话记录
    */
-  create(data: { userId: number; datasetId: number; title: string }) {
-    return this.database.client.orm.public.Session.create(data);
+  create(data: { userId: string; datasetId: string; title: string }) {
+    return this.database.client.orm.public.Session.create({ id: createId(), ...data });
   }
 
   /** 更新当前用户会话标题。
@@ -51,7 +54,7 @@ export class SessionRepository {
    * @param title 新标题
    * @returns 更新后的记录，不存在时返回 null
    */
-  async updateTitle(userId: number, sessionId: number, title: string) {
+  async updateTitle(userId: string, sessionId: string, title: string) {
     const updated = await this.database.client.orm.public.Session.where((row) => row.userId.eq(userId))
       .where((row) => row.id.eq(sessionId))
       .update({ title });
@@ -62,7 +65,7 @@ export class SessionRepository {
    * @param sessionId 会话编号
    * @returns 删除完成的 Promise
    */
-  async deleteSession(sessionId: number) {
+  async deleteSession(sessionId: string) {
     await this.database.client.transaction(async (tx) => {
       const messages = await tx.orm.public.Message.where((row) => row.sessionId.eq(sessionId))
         .select('id')
@@ -75,18 +78,19 @@ export class SessionRepository {
     });
   }
 
-  /** 查询会话消息。
+  /** 查询会话消息。只选择正文展示用到的列。
    * @param sessionId 会话编号
    * @returns 按时间顺序排列的消息列表
    */
-  listMessages(sessionId: number) {
+  listMessages(sessionId: string) {
     return this.database.client.orm.public.Message.where((row) => row.sessionId.eq(sessionId))
       .orderBy((row) => row.id.asc())
+      .select('id', 'role', 'content')
       .all();
   }
 
   /** 判断指定知识库是否存在没有消息的有效会话。 */
-  async hasEmptySession(userId: number, datasetId: number) {
+  async hasEmptySession(userId: string, datasetId: string) {
     const sessions = await this.listByUser(userId, datasetId);
     for (const session of sessions) {
       if (session.status !== 1) continue;
@@ -102,7 +106,7 @@ export class SessionRepository {
    * @param messageIds 消息编号列表
    * @returns 按引用位置排列的引用列表
    */
-  listCitations(messageIds: number[]) {
+  listCitations(messageIds: string[]) {
     return this.database.client.orm.public.MessageCitation.where((row) => row.messageId.in(messageIds))
       .orderBy((row) => row.position.asc())
       .all();
@@ -112,8 +116,8 @@ export class SessionRepository {
    * @param data 消息数据
    * @returns 新建的消息记录
    */
-  createMessage(data: { sessionId: number; role: string; content: string }) {
-    return this.database.client.orm.public.Message.create(data);
+  createMessage(data: { sessionId: string; role: string; content: string }) {
+    return this.database.client.orm.public.Message.create({ id: createId(), ...data });
   }
 
   /** 在事务中创建助手消息及其引用。
@@ -122,9 +126,9 @@ export class SessionRepository {
    * @param citations 消息引用
    * @returns 新建的助手消息
    */
-  async createAssistantMessage(sessionId: number, content: string, citations: CitationInput[]) {
+  async createAssistantMessage(sessionId: string, content: string, citations: CitationInput[]) {
     return this.database.client.transaction(async (tx) => {
-      const message = await tx.orm.public.Message.create({ sessionId, role: 'assistant', content });
+      const message = await tx.orm.public.Message.create({ id: createId(), sessionId, role: 'assistant', content });
       for (const citation of citations) {
         await tx.orm.public.MessageCitation.create({
           messageId: message.id,

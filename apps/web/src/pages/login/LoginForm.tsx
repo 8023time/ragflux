@@ -1,107 +1,179 @@
+import { schemaResolver, useForm } from '@mantine/form';
+import { Box, Button, Group, Input, Stack, Text, TextInput } from '@mantine/core';
 import { Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useLogin } from './hooks/use-login';
-import { useSendCode } from './hooks/use-send-code';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { SEND_CODE_COOLDOWN_SECONDS, LOGIN_CODE_LENGTH } from '@/constants/login';
+import { useLogin, useSendCode } from '@/hooks/use-login-request';
+import { loginSchema, sendCodeSchema } from '@/pages/login/schemas';
+import { Routes } from '@/routes';
 
-const fieldClassName = 'h-12 rounded-md border-gray-200 bg-white shadow-none dark:border-gray-800 dark:bg-gray-900';
-const primaryButtonClassName =
-  'h-12 rounded-md bg-[#171717] text-white hover:bg-black dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200';
-
-export default function LoginForm() {
-  const { email, codeSent, sending, countdown, sendDisabled, onEmailChange, onChangeEmail, onSend } = useSendCode();
-  const { code, submitting, submitDisabled, onCodeChange, clearCode, onSubmit } = useLogin({ email, codeSent });
+function LoginForm() {
+  const navigate = useNavigate();
+  const { loading: sending, sendCode } = useSendCode();
+  const { loading: submitting, login } = useLogin();
+  const [codeSent, setCodeSent] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { email: '', code: '' },
+    validate: schemaResolver(loginSchema, { sync: true }),
+  });
+  const sendingRef = useRef(false);
+  const submittingRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+  const deadlineRef = useRef(0);
   const sendingStep = !codeSent;
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    };
+  }, []);
+
+  function clearTimer() {
+    if (timerRef.current === null) return;
+    window.clearInterval(timerRef.current);
+    timerRef.current = null;
+  }
+
+  function startCountdown(seconds: number) {
+    clearTimer();
+    deadlineRef.current = Date.now() + seconds * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      setCountdown(left);
+      if (left === 0) clearTimer();
+    };
+    tick();
+    timerRef.current = window.setInterval(tick, 250);
+  }
+
+  async function send() {
+    if (sendingRef.current || countdown > 0) return;
+    const emailCheck = form.validateField('email');
+    const parsed = sendCodeSchema.safeParse({ email: form.getValues().email });
+    if (emailCheck.hasError || !parsed.success) {
+      if (!parsed.success) form.setFieldError('email', parsed.error.issues[0]?.message ?? '请输入正确的邮箱地址');
+      return;
+    }
+    sendingRef.current = true;
+    try {
+      await sendCode(parsed.data);
+      setCodeSent(true);
+      startCountdown(SEND_CODE_COOLDOWN_SECONDS);
+    } finally {
+      sendingRef.current = false;
+    }
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    form.onSubmit(async (value) => {
+      if (submittingRef.current) return;
+      const parsed = loginSchema.safeParse(value);
+      if (!parsed.success) return;
+      submittingRef.current = true;
+      try {
+        const session = await login(parsed.data);
+        if (!session.data) return;
+        navigate(Routes.Datasets);
+      } finally {
+        submittingRef.current = false;
+      }
+    })(event);
+  }
+
   function changeEmail() {
-    if (sending || submitting) return;
-    onChangeEmail();
-    clearCode();
+    if (sendingRef.current || submittingRef.current) return;
+    setCodeSent(false);
+    form.setFieldValue('code', '');
   }
 
   return (
     <form
-      className="space-y-5"
       onSubmit={(event) => {
-        event.preventDefault();
-        if (codeSent) onSubmit();
-        else onSend();
+        if (codeSent) submit(event);
+        else {
+          event.preventDefault();
+          send();
+        }
       }}
     >
-      <div className="space-y-2">
-        <label htmlFor="login-email" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          邮箱
-        </label>
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
-            <Input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              placeholder="输入你的邮箱"
-              value={email}
-              onChange={(event) => onEmailChange(event.target.value)}
-              disabled={codeSent || sending || submitting}
-              className={`${fieldClassName} pl-10`}
-            />
-          </div>
+      <Stack gap="md">
+        <Box
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) auto',
+            columnGap: 'var(--mantine-spacing-sm)',
+            rowGap: 'calc(var(--mantine-spacing-xs) / 2)',
+            alignItems: 'end',
+          }}
+        >
+          <TextInput
+            id="login-email"
+            label="邮箱"
+            type="email"
+            autoComplete="email"
+            placeholder="输入你的邮箱"
+            disabled={codeSent || sending || submitting}
+            aria-errormessage={form.errors.email ? 'login-email-error' : undefined}
+            leftSection={<Mail size={16} />}
+            style={{ minWidth: 0 }}
+            {...form.getInputProps('email')}
+            error={Boolean(form.errors.email)}
+          />
           <Button
             type={sendingStep ? 'submit' : 'button'}
-            onClick={sendingStep ? undefined : onSend}
-            disabled={sendDisabled || submitting}
-            className={`${primaryButtonClassName} shrink-0 px-4`}
+            onClick={sendingStep ? undefined : () => send()}
+            disabled={sending || countdown > 0 || submitting}
           >
-            {sendButtonLabel(sending, countdown, codeSent)}
+            {sending ? '发送中...' : countdown > 0 ? `${countdown} 秒` : codeSent ? '重新发送' : '发送验证码'}
           </Button>
-        </div>
-      </div>
+          {form.errors.email ? <Input.Error id="login-email-error">{form.errors.email}</Input.Error> : null}
+        </Box>
 
-      <div className="space-y-2">
-        <div className="flex h-6 items-center justify-between">
-          <label htmlFor="login-code" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            验证码
-          </label>
-          {codeSent ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="text-xs text-gray-500 underline-offset-4 hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-white"
-              onClick={changeEmail}
-              disabled={sending || submitting}
-            >
-              更换邮箱
-            </Button>
-          ) : null}
-        </div>
-        <Input
-          id="login-code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          placeholder="输入 6 位验证码"
-          value={code}
-          onChange={(event) => onCodeChange(event.target.value)}
-          disabled={!codeSent || submitting}
-          className={fieldClassName}
-        />
-      </div>
+        <Stack gap={4}>
+          <Group justify="space-between">
+            <Text component="label" htmlFor="login-code" size="sm" fw={500}>
+              验证码
+            </Text>
+            {codeSent ? (
+              <Button
+                type="button"
+                variant="subtle"
+                size="compact-xs"
+                color="gray"
+                onClick={changeEmail}
+                disabled={sending || submitting}
+              >
+                更换邮箱
+              </Button>
+            ) : null}
+          </Group>
+          <TextInput
+            id="login-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={LOGIN_CODE_LENGTH}
+            placeholder="输入 6 位验证码"
+            disabled={!codeSent || submitting}
+            {...form.getInputProps('code')}
+            onChange={(event) => {
+              form.setFieldValue('code', event.currentTarget.value.replace(/\D/g, '').slice(0, LOGIN_CODE_LENGTH));
+            }}
+          />
+        </Stack>
 
-      <Button
-        type={sendingStep ? 'button' : 'submit'}
-        disabled={submitDisabled || sending}
-        className={`${primaryButtonClassName} w-full`}
-      >
-        {submitting ? '登录中...' : '登录'}
-      </Button>
+        <Button
+          type={sendingStep ? 'button' : 'submit'}
+          disabled={submitting || !codeSent || form.values.code.length !== LOGIN_CODE_LENGTH || sending}
+          fullWidth
+        >
+          {submitting ? '登录中...' : '登录'}
+        </Button>
+      </Stack>
     </form>
   );
 }
 
-function sendButtonLabel(sending: boolean, countdown: number, codeSent: boolean) {
-  if (sending) return '发送中...';
-  if (countdown > 0) return `${countdown} 秒`;
-  if (codeSent) return '重新发送';
-  return '发送验证码';
-}
+export default LoginForm;

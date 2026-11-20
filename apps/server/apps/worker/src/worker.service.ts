@@ -1,19 +1,19 @@
 /**
- * 消费文档解析消息并执行文档图。
- * 过期的 parseVersion 由文档图丢弃。这里不提供业务 HTTP。
+ * 消费文档解析消息并执行文档流水线。
+ * 过期的 parseVersion 由流水线丢弃。这里不提供业务 HTTP。
  */
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { PipelineService } from '@libs/pipeline';
-import { QueueService } from '@libs/queue';
+import { RagService } from '@libs/rag';
+import { QueueService } from '@libs/shared/queue';
 
 @Injectable()
 export class WorkerService implements OnModuleInit {
   constructor(
     private readonly queue: QueueService,
-    private readonly pipeline: PipelineService,
+    private readonly engine: RagService,
   ) {}
 
   onModuleInit() {
-    this.queue.consume((message) => this.pipeline.runDocument(message));
+    this.queue.consume((message) => this.engine.runDocument(message));
   }
 }

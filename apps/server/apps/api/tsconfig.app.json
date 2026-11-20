@@ -5,6 +5,6 @@
     "rootDir": "../..",
     "outDir": "../../dist/apps/api"
   },
-  "include": ["src/**/*", "../../type/**/*.d.ts", "../../libs/auth/src/helper"],
+  "include": ["src/**/*", "../../type/**/*.d.ts"],
   "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
 }

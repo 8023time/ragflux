@@ -1,12 +1,12 @@
 /**
  * 嵌入模型和视觉模型的登记与连通性测试。
- * 列表和写入结果只返回密钥提示。测试请求不落库。
+ * 列表和写入结果只返回编号和名称。测试请求不落库。
  * 别人的模型和不存在的模型都是 404。
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { DefaultModels, ModelView, TestModelResult } from '@ragflux/shared/model';
-import { ResponseService } from '@libs/common';
-import { LlmService } from '@libs/llm';
+import { ResponseService } from '@libs/shared/common';
+import { EmbeddingService, VisionService } from '@libs/ai';
 import type { CreateEmbedModelDto } from './dto/create-embed-model.dto.js';
 import type { CreateVisionModelDto } from './dto/create-vision-model.dto.js';
 import type { TestEmbedModelDto } from './dto/test-embed-model.dto.js';
@@ -15,38 +15,29 @@ import type { UpdateEmbedModelDto } from './dto/update-embed-model.dto.js';
 import type { UpdateVisionModelDto } from './dto/update-vision-model.dto.js';
 import { ModelRepository, type ModelPatch } from './model.repository.js';
 
-type ModelRow = {
-  id: number;
-  name: string;
-  modelId: string;
-  apiUrl: string;
-  apiKey: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
 @Injectable()
 export class ModelService {
   constructor(
     private readonly repository: ModelRepository,
     private readonly responseService: ResponseService,
-    private readonly llm: LlmService,
+    private readonly embedding: EmbeddingService,
+    private readonly vision: VisionService,
   ) {}
 
   /** 列出当前用户的嵌入模型。
    * @param userId 当前用户编号
-   * @returns 脱敏后的模型列表响应
+   * @returns 只含编号和名称的模型列表响应
    */
-  async listEmbed(userId: number) {
+  async listEmbed(userId: string) {
     const rows = await this.repository.listEmbed(userId);
     return this.responseService.success<ModelView[]>(rows.map(toView));
   }
 
   /** 列出当前用户的视觉模型。
    * @param userId 当前用户编号
-   * @returns 脱敏后的模型列表响应
+   * @returns 只含编号和名称的模型列表响应
    */
-  async listVision(userId: number) {
+  async listVision(userId: string) {
     const rows = await this.repository.listVision(userId);
     return this.responseService.success<ModelView[]>(rows.map(toView));
   }
@@ -57,8 +48,8 @@ export class ModelService {
    */
   defaults() {
     const data: DefaultModels = {
-      embed: { modelId: this.llm.embeddingEndpoint().model },
-      vision: { modelId: this.llm.visionEndpoint().model },
+      embed: { modelId: this.embedding.embeddingEndpoint().model },
+      vision: { modelId: this.vision.visionEndpoint().model },
     };
     return this.responseService.success<DefaultModels>(data);
   }
@@ -66,9 +57,9 @@ export class ModelService {
   /** 创建当前用户的嵌入模型。
    * @param userId 当前用户编号
    * @param body 模型请求体
-   * @returns 脱敏后的模型响应
+   * @returns 只含编号和名称的模型响应
    */
-  async createEmbed(userId: number, body: CreateEmbedModelDto) {
+  async createEmbed(userId: string, body: CreateEmbedModelDto) {
     const row = await this.repository.createEmbed({
       userId,
       name: body.name,
@@ -82,9 +73,9 @@ export class ModelService {
   /** 创建当前用户的视觉模型。
    * @param userId 当前用户编号
    * @param body 模型请求体
-   * @returns 脱敏后的模型响应
+   * @returns 只含编号和名称的模型响应
    */
-  async createVision(userId: number, body: CreateVisionModelDto) {
+  async createVision(userId: string, body: CreateVisionModelDto) {
     const row = await this.repository.createVision({
       userId,
       name: body.name,
@@ -101,10 +92,10 @@ export class ModelService {
    * @param body 更新请求体
    * @returns 更新后的模型响应
    */
-  async updateEmbed(userId: number, id: number, body: UpdateEmbedModelDto) {
+  async updateEmbed(userId: string, id: string, body: UpdateEmbedModelDto) {
     const patch = toPatch(body);
     if (!patch) {
-      return this.responseService.error('没有可更新的内容');
+      return this.responseService.error(null, '没有可更新的内容');
     }
     const row = await this.repository.updateEmbed(userId, id, patch);
     if (!row) {
@@ -119,10 +110,10 @@ export class ModelService {
    * @param body 更新请求体
    * @returns 更新后的模型响应
    */
-  async updateVision(userId: number, id: number, body: UpdateVisionModelDto) {
+  async updateVision(userId: string, id: string, body: UpdateVisionModelDto) {
     const patch = toPatch(body);
     if (!patch) {
-      return this.responseService.error('没有可更新的内容');
+      return this.responseService.error(null, '没有可更新的内容');
     }
     const row = await this.repository.updateVision(userId, id, patch);
     if (!row) {
@@ -136,7 +127,7 @@ export class ModelService {
    * @param id 模型编号
    * @returns 删除结果响应
    */
-  async removeEmbed(userId: number, id: number) {
+  async removeEmbed(userId: string, id: string) {
     const deleted = await this.repository.deleteEmbed(userId, id);
     if (!deleted) {
       throw new NotFoundException('模型不存在');
@@ -149,7 +140,7 @@ export class ModelService {
    * @param id 模型编号
    * @returns 删除结果响应
    */
-  async removeVision(userId: number, id: number) {
+  async removeVision(userId: string, id: string) {
     const deleted = await this.repository.deleteVision(userId, id);
     if (!deleted) {
       throw new NotFoundException('模型不存在');
@@ -163,9 +154,9 @@ export class ModelService {
    */
   async testEmbed(body: TestEmbedModelDto) {
     try {
-      await this.llm.testEmbedding({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
+      await this.embedding.testEmbedding({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
     } catch (error) {
-      return this.responseService.error(error instanceof Error ? error.message : '嵌入模型调用失败');
+      return this.responseService.error(null, error instanceof Error ? error.message : '嵌入模型调用失败');
     }
     const data: TestModelResult = { ok: true };
     return this.responseService.success<TestModelResult>(data);
@@ -177,9 +168,9 @@ export class ModelService {
    */
   async testVision(body: TestVisionModelDto) {
     try {
-      await this.llm.testVision({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
+      await this.vision.testVision({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
     } catch (error) {
-      return this.responseService.error(error instanceof Error ? error.message : '视觉模型调用失败');
+      return this.responseService.error(null, error instanceof Error ? error.message : '视觉模型调用失败');
     }
     const data: TestModelResult = { ok: true };
     return this.responseService.success<TestModelResult>(data);
@@ -203,24 +194,9 @@ function toPatch(body: UpdateEmbedModelDto | UpdateVisionModelDto): ModelPatch |
   return Object.keys(patch).length === 0 ? null : patch;
 }
 
-function toView(row: ModelRow): ModelView {
+function toView(row: { id: string; name: string }): ModelView {
   return {
     id: row.id,
     name: row.name,
-    modelId: row.modelId,
-    apiUrl: row.apiUrl,
-    apiKeyHint: hint(row.apiKey),
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
   };
-}
-
-function hint(apiKey: string): string {
-  if (!apiKey) {
-    return '';
-  }
-  if (apiKey.length <= 4) {
-    return '****';
-  }
-  return `****${apiKey.slice(-4)}`;
 }

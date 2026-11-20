@@ -9,9 +9,8 @@ export interface LoginRequest {
   code: string;
 }
 
-/** 当前用户的公开信息。 */
+/** 当前用户的公开信息。页面只展示邮箱，昵称作空邮箱时的退路。 */
 export interface AuthUser {
-  id: number;
   email: string;
   nickname: string;
 }

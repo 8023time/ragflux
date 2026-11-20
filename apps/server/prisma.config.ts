@@ -12,7 +12,7 @@ const database = encodeURIComponent(process.env.DB_DATABASE ?? '');
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: './libs/database/src/prisma/contract.prisma',
+    contract: './libs/shared/src/database/prisma/contract.prisma',
     db: {
       connection: `postgresql://${username}:${password}@${host}:${port}/${database}`,
     },

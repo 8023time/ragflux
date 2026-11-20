@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { AuthGuard } from '@libs/shared/auth';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { SendCodeDto } from './dto/send-code.dto.js';

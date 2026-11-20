@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import type { AppConfig } from '@libs/config';
+import type { AppConfig } from '@libs/shared/config';
 import { RelayModule } from './relay.module.js';
 
 async function bootstrap() {

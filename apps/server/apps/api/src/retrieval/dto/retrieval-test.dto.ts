@@ -1,10 +1,10 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { businessIdPattern } from '@libs/shared/common';
 import type { RetrievalTestRequest } from '@ragflux/shared/retrieval';
 
 export class RetrievalTestDto implements RetrievalTestRequest {
-  @IsInt({ message: '知识库不正确' })
-  @Min(1, { message: '知识库不正确' })
-  datasetId!: number;
+  @Matches(businessIdPattern, { message: '知识库不正确' })
+  datasetId!: string;
 
   @IsString({ message: '请输入问题' })
   @IsNotEmpty({ message: '请输入问题' })

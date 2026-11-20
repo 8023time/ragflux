@@ -2,11 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomInt, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { AuthService as AuthLibService } from '@libs/auth';
-import type { AppConfig } from '@libs/config';
-import { ResponseService } from '@libs/common';
-import { MailService } from '@libs/mail';
-import { RedisService } from '@libs/redis';
+import { AuthService as AuthLibService } from '@libs/shared/auth';
+import type { AppConfig } from '@libs/shared/config';
+import { ResponseService } from '@libs/shared/common';
+import { MailService } from '@libs/shared/mail';
+import { RedisService } from '@libs/shared/redis';
 import type { AuthUser, LoginResponse, RefreshResponse } from '@ragflux/shared/auth';
 import { AuthRepository, type UserRow } from './auth.repository.js';
 import type { LoginDto } from './dto/login.dto.js';
@@ -67,13 +67,13 @@ export class AuthService {
     if (rate >= SEND_CODE_HOURLY_LIMIT) {
       await this.redis.client.del(RedisKeys.sendCodeRate(email));
       this.logger.warn(`发送验证码被限流: ${email}`);
-      return this.responseService.error('发送过于频繁，请稍后再试');
+      return this.responseService.error(null, '发送过于频繁，请稍后再试');
     }
 
     // 检查是否在冷却期
     if (await this.redis.client.exists(RedisKeys.cooldown(email))) {
       this.logger.warn(`发送验证码处于冷却期: ${email}`);
-      return this.responseService.error('验证码已发送，请稍后再试');
+      return this.responseService.error(null, '验证码已发送，请稍后再试');
     }
 
     // 生成验证码
@@ -86,7 +86,7 @@ export class AuthService {
     } catch (error) {
       await this.redis.client.del(RedisKeys.code(email));
       this.logger.error(`验证码发送失败: ${email}`, error instanceof Error ? error.stack : String(error));
-      return this.responseService.error('验证码发送失败，请稍后再试');
+      return this.responseService.error(null, '验证码发送失败，请稍后再试');
     }
 
     // 发送成功后才设置冷却期
@@ -112,7 +112,7 @@ export class AuthService {
     const stored = await this.redis.client.get(RedisKeys.code(email));
     if (!stored) {
       this.logger.warn(`登录失败，验证码不存在或已过期: ${email}`);
-      return this.responseService.error('验证码不存在或已过期');
+      return this.responseService.error(null, '验证码不存在或已过期');
     }
 
     if (timingSafeEqual(Buffer.from(stored), Buffer.from(code))) {
@@ -132,7 +132,7 @@ export class AuthService {
       } else {
         this.logger.warn(`登录失败，验证码不正确: ${email}, attempts=${attempts}`);
       }
-      return this.responseService.error('验证码不正确');
+      return this.responseService.error(null, '验证码不正确');
     }
 
     const user = await this.authRepository.findOrCreateByEmail(email, nicknameFromEmail(email));
@@ -159,7 +159,7 @@ export class AuthService {
     const refreshToken = readRefreshToken(req);
     if (!refreshToken) {
       this.logger.warn('刷新令牌失败: 缺少 refresh token');
-      return this.responseService.error('未登录');
+      return this.responseService.error(null, '未登录');
     }
 
     const payload = this.authLibService.verifyToken(refreshToken, 'refresh');
@@ -169,7 +169,7 @@ export class AuthService {
         maxAge: REFRESH_MAX_AGE_MS,
       });
       this.logger.warn('刷新令牌失败: token 无效或已过期');
-      return this.responseService.error('登录已过期');
+      return this.responseService.error(null, '登录已过期');
     }
 
     const user = await this.authRepository.findById(payload.userId);
@@ -179,7 +179,7 @@ export class AuthService {
         maxAge: REFRESH_MAX_AGE_MS,
       });
       this.logger.warn(`刷新令牌失败，用户不存在: userId=${payload.userId}`);
-      return this.responseService.error('账号不可用');
+      return this.responseService.error(null, '账号不可用');
     }
 
     setRefreshTokenCookie(res, this.authLibService.generateToken(user.id, 'refresh'), {
@@ -212,11 +212,11 @@ export class AuthService {
    * @returns 用户信息响应
    * 1. 检查用户并返回用户信息
    */
-  async me(userId: number) {
+  async me(userId: string) {
     const user = await this.authRepository.findById(userId);
     if (!user) {
       this.logger.warn(`获取用户信息失败: userId=${userId}`);
-      return this.responseService.error('未登录');
+      return this.responseService.error(null, '未登录');
     }
     return this.responseService.success<AuthUser>(toUserView(user));
   }
@@ -229,7 +229,6 @@ function nicknameFromEmail(email: string): string {
 
 function toUserView(user: UserRow): AuthUser {
   return {
-    id: user.id,
     email: user.email,
     nickname: user.nickname,
   };

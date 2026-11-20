@@ -3,27 +3,12 @@
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { ChunkView } from '@ragflux/shared/chunk';
-import { ResponseService } from '@libs/common';
-import { estimateTokens } from '@libs/pipeline';
+import { ResponseService } from '@libs/shared/common';
+import { estimateTokens } from '@libs/rag';
 import { DatasetRepository } from '../dataset/dataset.repository.js';
 import { DocumentRepository } from '../document/document.repository.js';
 import type { UpdateChunkDto } from './dto/update-chunk.dto.js';
 import { ChunkRepository } from './chunk.repository.js';
-
-type ChunkRow = {
-  id: string;
-  documentId: number;
-  datasetId: number;
-  chunkIndex: number;
-  content: string;
-  tokenNum: number;
-  imageKey: string;
-  elementType: string;
-  pageNumber: number;
-  enabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
 
 @Injectable()
 export class ChunkService {
@@ -39,7 +24,7 @@ export class ChunkService {
    * @param documentId 文档编号
    * @returns 分块列表响应
    */
-  async list(userId: number, documentId: number) {
+  async list(userId: string, documentId: string) {
     await this.ownDocument(userId, documentId, '文档不存在');
     const rows = await this.chunks.listByDocument(documentId);
     return this.responseService.success<ChunkView[]>(rows.map(toView));
@@ -51,9 +36,9 @@ export class ChunkService {
    * @param body 更新请求体
    * @returns 更新后的分块响应
    */
-  async update(userId: number, chunkId: string, body: UpdateChunkDto) {
+  async update(userId: string, chunkId: string, body: UpdateChunkDto) {
     if (body.content === undefined && body.enabled === undefined) {
-      return this.responseService.error('没有可更新的内容');
+      return this.responseService.error(null, '没有可更新的内容');
     }
     const chunk = await this.chunks.findById(chunkId);
     if (!chunk) {
@@ -75,7 +60,7 @@ export class ChunkService {
     return this.responseService.success<ChunkView>(toView(updated));
   }
 
-  private async ownDocument(userId: number, documentId: number, message: string) {
+  private async ownDocument(userId: string, documentId: string, message: string) {
     const document = await this.documents.findById(documentId);
     if (!document) {
       throw new NotFoundException(message);
@@ -87,19 +72,22 @@ export class ChunkService {
   }
 }
 
-function toView(row: ChunkRow): ChunkView {
+function toView(row: {
+  id: string;
+  chunkIndex: number;
+  content: string;
+  tokenNum: number;
+  elementType: string;
+  pageNumber: number;
+  enabled: boolean;
+}): ChunkView {
   return {
     id: row.id,
-    documentId: row.documentId,
-    datasetId: row.datasetId,
     chunkIndex: row.chunkIndex,
     content: row.content,
     tokenNum: row.tokenNum,
-    imageKey: row.imageKey,
     elementType: row.elementType,
     pageNumber: row.pageNumber,
     enabled: row.enabled,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
   };
 }

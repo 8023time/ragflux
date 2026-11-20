@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { DatabaseService } from '@libs/database';
+import { createId } from '@libs/shared/common';
+import { DatabaseService } from '@libs/shared/database';
 
 export type UserRow = {
-  id: number;
+  id: string;
   email: string;
   nickname: string;
 };
@@ -15,7 +16,7 @@ export class AuthRepository {
    * @param id 用户编号
    * @returns 用户记录，不存在时返回 null
    */
-  findById(id: number) {
+  findById(id: string) {
     return this.databaseService.client.orm.public.User.where((row) => row.id.eq(id)).first();
   }
 
@@ -30,7 +31,7 @@ export class AuthRepository {
       return existing;
     }
     try {
-      return await this.databaseService.client.orm.public.User.create({ email, nickname });
+      return await this.databaseService.client.orm.public.User.create({ id: createId(), email, nickname });
     } catch (error) {
       const again = await this.findByEmail(email);
       if (again) {

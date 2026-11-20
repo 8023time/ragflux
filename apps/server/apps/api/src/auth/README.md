@@ -24,7 +24,7 @@
 }
 ```
 
-验证码为 6 位数字，写入 Redis 后 5 分钟过期，并通过 `@libs/mail` 发送邮件。
+验证码为 6 位数字，写入 Redis 后 5 分钟过期，并通过 `@libs/shared/mail` 发送邮件。
 
 成功返回：
 
@@ -68,7 +68,7 @@
 }
 ```
 
-同时写入 `refreshToken` Cookie。该 Cookie 为 `HttpOnly`、`SameSite=Lax`、`Path=/`，有效期 7 天；生产环境额外设置 `Secure`。访问令牌有效期为 15 分钟，令牌类型约定见 [`libs/auth`](../../../../libs/auth/README.md)。
+同时写入 `refreshToken` Cookie。该 Cookie 为 `HttpOnly`、`SameSite=Lax`、`Path=/`，有效期 7 天；生产环境额外设置 `Secure`。访问令牌有效期为 15 分钟，令牌类型约定见 [`libs/shared/src/auth`](../../../../libs/shared/src/auth/README.md)。
 
 失败情况：
 

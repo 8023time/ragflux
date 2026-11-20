@@ -1,6 +1,6 @@
 /** 检索测试请求。 */
 export interface RetrievalTestRequest {
-  datasetId: number;
+  datasetId: string;
   query: string;
   topK?: number;
 }

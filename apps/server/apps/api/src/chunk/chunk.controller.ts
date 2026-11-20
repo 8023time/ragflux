@@ -1,9 +1,10 @@
 /**
  * 分块列表和修改。编号由解析流水线生成。
  */
-import { Body, Controller, Get, Param, ParseIntPipe, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { ParseIdPipe } from '@libs/shared/common';
+import { AuthGuard } from '@libs/shared/auth';
 import { ChunkService } from './chunk.service.js';
 import { UpdateChunkDto } from './dto/update-chunk.dto.js';
 
@@ -14,7 +15,7 @@ export class ChunkController {
 
   @Get('documents/:documentId/chunks')
   /** GET /documents/:documentId/chunks：返回文档分块列表。 */
-  list(@Req() req: Request, @Param('documentId', ParseIntPipe) documentId: number) {
+  list(@Req() req: Request, @Param('documentId', ParseIdPipe) documentId: string) {
     return this.chunkService.list(req.user.userId, documentId);
   }
 

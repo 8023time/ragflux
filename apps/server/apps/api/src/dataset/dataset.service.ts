@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { DatasetView } from '@ragflux/shared/dataset';
-import { ResponseService } from '@libs/common';
-import { LlmService } from '@libs/llm';
+import type { DatasetListItem, DatasetPage, DatasetView, ListDatasetRequest } from '@ragflux/shared/dataset';
+import { ResponseService } from '@libs/shared/common';
+import { EmbeddingService, VisionService } from '@libs/ai';
 import type { CreateDatasetDto } from './dto/create-dataset.dto.js';
 import type { UpdateDatasetDto } from './dto/update-dataset.dto.js';
 import { ModelRepository } from '../model/model.repository.js';
@@ -13,17 +13,38 @@ export class DatasetService {
     private readonly datasetRepository: DatasetRepository,
     private readonly modelRepository: ModelRepository,
     private readonly responseService: ResponseService,
-    private readonly llm: LlmService,
+    private readonly embedding: EmbeddingService,
+    private readonly vision: VisionService,
   ) {}
 
   /**
-   * 列出当前用户的知识库
+   * 分页查询当前用户的知识库。页码从 1 开始，每页默认 12 条。
+   * 文档数和分块数在这里按当前页汇总，列表不再为每个知识库单独查文档。
    * @param userId 当前用户ID
-   * @returns 知识库列表
+   * @param query 页码与每页数量
+   * @returns 当前页知识库与总数
    */
-  async list(userId: number) {
-    const datasets = await this.datasetRepository.listByUserId(userId);
-    return this.responseService.success<DatasetView[]>(datasets);
+  async list(userId: string, query: ListDatasetRequest) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 12;
+    const [rows, total] = await Promise.all([
+      this.datasetRepository.listByUserId(userId, page, pageSize),
+      this.datasetRepository.countByUserId(userId),
+    ]);
+    const datasetIds = rows.map((row) => row.id);
+    const [documentCounts, chunkCounts] = await Promise.all([
+      this.datasetRepository.countDocumentsByDatasetIds(datasetIds),
+      this.datasetRepository.countChunksByDatasetIds(datasetIds),
+    ]);
+    const items = rows.map((row) =>
+      toListItem(row, documentCounts.get(row.id) ?? 0, chunkCounts.get(row.id) ?? 0),
+    );
+    return this.responseService.success<DatasetPage>({
+      items,
+      total: Number(total),
+      page,
+      pageSize,
+    });
   }
 
   /**
@@ -33,16 +54,16 @@ export class DatasetService {
    * @param body 请求体
    * @returns 创建的知识库
    */
-  async create(userId: number, body: CreateDatasetDto) {
+  async create(userId: string, body: CreateDatasetDto) {
     const dataset = await this.datasetRepository.create({
       userId,
       name: body.name,
       description: body.description ?? '',
       chunkStrategy: body.chunkStrategy,
-      embedModel: this.llm.embeddingEndpoint().model,
-      visionModel: this.llm.visionEndpoint().model,
+      embedModel: this.embedding.embeddingEndpoint().model,
+      visionModel: this.vision.visionEndpoint().model,
     });
-    return this.responseService.success<DatasetView>(dataset);
+    return this.responseService.success<DatasetView>({ id: dataset.id });
   }
 
   /**
@@ -52,7 +73,7 @@ export class DatasetService {
    * @param body 请求体
    * @returns 更新后的知识库
    */
-  async update(userId: number, datasetId: number, body: UpdateDatasetDto) {
+  async update(userId: string, datasetId: string, body: UpdateDatasetDto) {
     const patch: DatasetPatch = {};
     if (body.name !== undefined) {
       patch.name = body.name;
@@ -66,7 +87,7 @@ export class DatasetService {
     if (body.embedModelId !== undefined || body.visionModelId !== undefined) {
       const dataset = await this.datasetRepository.findByUser(userId, datasetId);
       if (!dataset) {
-        return this.responseService.error('知识库不存在');
+        return this.responseService.error(null, '知识库不存在');
       }
     }
     if (body.embedModelId !== undefined) {
@@ -90,8 +111,8 @@ export class DatasetService {
       patch.embedModel = body.embedModel;
     }
     if (body.visionModelId !== undefined) {
-      if (body.visionModelId === 0) {
-        patch.visionModelId = 0;
+      if (body.visionModelId === '') {
+        patch.visionModelId = '';
         if (body.visionModel === undefined) {
           patch.visionModel = '';
         }
@@ -110,14 +131,14 @@ export class DatasetService {
       patch.visionModel = body.visionModel;
     }
     if (Object.keys(patch).length === 0) {
-      return this.responseService.error('没有可更新的内容');
+      return this.responseService.error(null, '没有可更新的内容');
     }
 
     const dataset = await this.datasetRepository.updateByUser(userId, datasetId, patch);
     if (!dataset) {
-      return this.responseService.error('知识库不存在');
+      return this.responseService.error(null, '知识库不存在');
     }
-    return this.responseService.success<DatasetView>(dataset);
+    return this.responseService.success<DatasetView>({ id: dataset.id });
   }
 
   /**
@@ -126,11 +147,41 @@ export class DatasetService {
    * @param datasetId 知识库ID
    * @returns 删除结果
    */
-  async remove(userId: number, datasetId: number) {
+  async remove(userId: string, datasetId: string) {
     const deleted = await this.datasetRepository.deleteByUser(userId, datasetId);
     if (!deleted) {
-      return this.responseService.error('知识库不存在');
+      return this.responseService.error(null, '知识库不存在');
     }
     return this.responseService.success<null>(null);
   }
+}
+
+function toListItem(
+  row: {
+    id: string;
+    name: string;
+    description: string;
+    chunkStrategy: string;
+    embedModel: string;
+    embedModelId: string | null;
+    visionModel: string;
+    visionModelId: string;
+    updatedAt: string;
+  },
+  documentCount: number,
+  chunkCount: number,
+): DatasetListItem {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    chunkStrategy: row.chunkStrategy,
+    embedModel: row.embedModel,
+    embedModelId: row.embedModelId,
+    visionModel: row.visionModel,
+    visionModelId: row.visionModelId,
+    updatedAt: row.updatedAt,
+    documentCount,
+    chunkCount,
+  };
 }

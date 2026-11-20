@@ -3,8 +3,9 @@
  * 删除时先删该文档的 t_chunk，再删文档。对象存储由 Service 处理。
  */
 import { Injectable } from '@nestjs/common';
-import { DatabaseService } from '@libs/database';
-import { DOCUMENT_PARSE_TOPIC } from '@libs/queue';
+import { createId } from '@libs/shared/common';
+import { DatabaseService } from '@libs/shared/database';
+import { DOCUMENT_PARSE_TOPIC } from '@libs/shared/queue/document-parse.js';
 
 const ACTIVE_STATUSES = ['pending', 'parsing', 'chunking', 'embedding'];
 
@@ -12,13 +13,14 @@ const ACTIVE_STATUSES = ['pending', 'parsing', 'chunking', 'embedding'];
 export class DocumentRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /** 查询知识库下的文档。
+  /** 查询知识库下的文档。只选择列表展示用到的列。
    * @param datasetId 知识库编号
    * @returns 文档列表
    */
-  listByDataset(datasetId: number) {
+  listByDataset(datasetId: string) {
     return this.database.client.orm.public.Document.where((row) => row.datasetId.eq(datasetId))
       .orderBy((row) => row.id.desc())
+      .select('id', 'datasetId', 'name', 'sizeBytes', 'status', 'progress', 'enabled', 'lastError', 'createdAt')
       .all();
   }
 
@@ -26,16 +28,18 @@ export class DocumentRepository {
    * @param documentId 文档编号
    * @returns 文档记录，不存在时返回 null
    */
-  findById(documentId: number) {
+  findById(documentId: string) {
     return this.database.client.orm.public.Document.where((row) => row.id.eq(documentId)).first();
   }
 
-  /** 批量查询文档。
+  /** 批量查询文档进度。只选择进度接口用到的列。
    * @param documentIds 文档编号列表
-   * @returns 文档列表
+   * @returns 文档进度字段
    */
-  findMany(documentIds: number[]) {
-    return this.database.client.orm.public.Document.where((row) => row.id.in(documentIds)).all();
+  findMany(documentIds: string[]) {
+    return this.database.client.orm.public.Document.where((row) => row.id.in(documentIds))
+      .select('id', 'datasetId', 'status', 'progress', 'lastError')
+      .all();
   }
 
   /**
@@ -46,14 +50,14 @@ export class DocumentRepository {
    * @param data 文档登记数据
    * @returns 新建的文档记录
    */
-  create(data: { datasetId: number; name: string; r2Key: string; fileHash: string; sizeBytes: number }) {
+  create(data: { datasetId: string; name: string; r2Key: string; sizeBytes: number }) {
     const parseVersion = 1;
     return this.database.client.transaction(async (tx) => {
       const row = await tx.orm.public.Document.create({
+        id: createId(),
         datasetId: data.datasetId,
         name: data.name,
         r2Key: data.r2Key,
-        fileHash: data.fileHash,
         sizeBytes: data.sizeBytes,
         status: 'pending',
         progress: 0,
@@ -73,7 +77,7 @@ export class DocumentRepository {
    * @param enabled 是否启用
    * @returns 更新后的文档，不存在时返回 null
    */
-  async updateEnabled(documentId: number, enabled: boolean) {
+  async updateEnabled(documentId: string, enabled: boolean) {
     const updated = await this.database.client.orm.public.Document.where((row) => row.id.eq(documentId)).update({
       enabled,
     });
@@ -89,7 +93,7 @@ export class DocumentRepository {
    * @param currentVersion 当前解析版本
    * @returns 新解析版本，状态变化时返回 null
    */
-  async enqueueParse(documentId: number, currentVersion: number): Promise<number | null> {
+  async enqueueParse(documentId: string, currentVersion: number): Promise<number | null> {
     const nextVersion = currentVersion + 1;
     return this.database.client.transaction(async (tx) => {
       const updated = await tx.orm.public.Document.where((row) => row.id.eq(documentId))
@@ -119,7 +123,7 @@ export class DocumentRepository {
    * @param parseVersion 解析版本
    * @returns 是否成功更新
    */
-  async markCancelling(documentId: number, parseVersion: number) {
+  async markCancelling(documentId: string, parseVersion: number) {
     const updated = await this.database.client.orm.public.Document.where((row) => row.id.eq(documentId))
       .where((row) => row.parseVersion.eq(parseVersion))
       .where((row) => row.status.in(ACTIVE_STATUSES))
@@ -131,7 +135,7 @@ export class DocumentRepository {
    * @param documentId 文档编号
    * @returns 图片键列表
    */
-  listChunkImageKeys(documentId: number) {
+  listChunkImageKeys(documentId: string) {
     return this.database.client.orm.public.Chunk.where((row) => row.documentId.eq(documentId))
       .select('imageKey')
       .all();
@@ -141,7 +145,7 @@ export class DocumentRepository {
    * @param documentId 文档编号
    * @returns 删除完成的 Promise
    */
-  async deleteDocument(documentId: number) {
+  async deleteDocument(documentId: string) {
     await this.database.client.transaction(async (tx) => {
       await tx.orm.public.Chunk.where((row) => row.documentId.eq(documentId)).delete();
       await tx.orm.public.Document.where((row) => row.id.eq(documentId)).delete();

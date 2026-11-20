@@ -21,15 +21,10 @@ export interface TestModelRequest {
   apiKey: string;
 }
 
-/** 模型视图，不包含完整 API 密钥。 */
+/** 模型视图。页面只展示名称并用编号删除，不返回地址、密钥和时间。 */
 export interface ModelView {
-  id: number;
+  id: string;
   name: string;
-  modelId: string;
-  apiUrl: string;
-  apiKeyHint: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 /** 模型连通性测试结果。 */

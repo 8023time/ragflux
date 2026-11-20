@@ -3,7 +3,7 @@
  */
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { AuthGuard } from '@libs/shared/auth';
 import { RetrievalTestDto } from './dto/retrieval-test.dto.js';
 import { RetrievalService } from './retrieval.service.js';
 

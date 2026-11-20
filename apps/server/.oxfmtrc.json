@@ -6,7 +6,7 @@
   "ignorePatterns": [
     "dist",
     "migrations",
-    "libs/database/src/prisma/contract.d.ts",
-    "libs/database/src/prisma/contract.json"
+    "libs/shared/src/database/prisma/contract.d.ts",
+    "libs/shared/src/database/prisma/contract.json"
   ]
 }

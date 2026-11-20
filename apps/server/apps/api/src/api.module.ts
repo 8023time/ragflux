@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { AppConfigModule } from '@libs/config';
-import { AuthModule } from './auth/auth.module';
+import { AppConfigModule } from '@libs/shared/config';
+import { AuthModule } from './auth/auth.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { ChunkModule } from './chunk/chunk.module.js';
 import { DatasetModule } from './dataset/dataset.module.js';

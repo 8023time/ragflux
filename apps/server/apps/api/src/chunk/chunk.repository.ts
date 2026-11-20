@@ -2,19 +2,20 @@
  * 读写 t_chunk。只更新内容和启停，不重新切分。
  */
 import { Injectable } from '@nestjs/common';
-import { DatabaseService } from '@libs/database';
+import { DatabaseService } from '@libs/shared/database';
 
 @Injectable()
 export class ChunkRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /** 查询文档的全部分块。
+  /** 查询文档的全部分块。不读取向量、坐标和对象键。
    * @param documentId 文档编号
    * @returns 按分块顺序排列的分块列表
    */
-  listByDocument(documentId: number) {
+  listByDocument(documentId: string) {
     return this.database.client.orm.public.Chunk.where((row) => row.documentId.eq(documentId))
       .orderBy((row) => row.chunkIndex.asc())
+      .select('id', 'chunkIndex', 'content', 'tokenNum', 'elementType', 'pageNumber', 'enabled')
       .all();
   }
 

@@ -13,12 +13,10 @@
     <title>ragflux</title>
     <script>
       (function () {
-        try {
-          var mode = localStorage.getItem('color-mode');
-          if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
-          var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', dark);
-        } catch (e) {}
+        var mode = localStorage.getItem('ragflux-theme') || 'light';
+        var root = document.documentElement;
+        root.classList.remove('light', 'dark');
+        root.classList.add(mode);
       })();
     </script>
   </head>

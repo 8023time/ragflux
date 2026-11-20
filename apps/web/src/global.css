@@ -1,0 +1,131 @@
+@layer theme, base, mantine, components, utilities;
+
+@import '@mantine/core/styles.layer.css';
+@import '@mantine/notifications/styles.layer.css';
+@import '@mantine/dropzone/styles.layer.css';
+@import 'tailwindcss';
+@import './fonts.css';
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: #f2f4f7;
+    --foreground: #171717;
+    --card: #ffffff;
+    --card-foreground: #171717;
+    --popover: #ffffff;
+    --popover-foreground: #171717;
+    --primary: #171717;
+    --primary-foreground: #fafafa;
+    --secondary: #e6ebf2;
+    --secondary-foreground: #171717;
+    --muted: #e6ebf2;
+    --muted-foreground: #5d6b7a;
+    --accent: #e3eaf6;
+    --accent-foreground: #171717;
+    --destructive: #dc2626;
+    --border: #d7dee8;
+    --input: #d7dee8;
+    --ring: #3d5a80;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: #10141a;
+    --foreground: #f4f7fb;
+    --card: #171d26;
+    --card-foreground: #f4f7fb;
+    --popover: #171d26;
+    --popover-foreground: #f4f7fb;
+    --primary: #f4f7fb;
+    --primary-foreground: #10141a;
+    --secondary: #222a36;
+    --secondary-foreground: #f4f7fb;
+    --muted: #222a36;
+    --muted-foreground: #9aabbd;
+    --accent: #2a3648;
+    --accent-foreground: #f4f7fb;
+    --destructive: #f07167;
+    --border: rgb(255 255 255 / 12%);
+    --input: rgb(255 255 255 / 16%);
+    --ring: #9bb4d4;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 22%, transparent);
+    border-radius: 3px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  /* ActionIcon 按下时默认会下移，图标按钮不需要这个动画。 */
+  .mantine-ActionIcon-root:active {
+    transform: none;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --font-sans: var(--font-geist-sans), 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', var(--font-geist-sans), sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}

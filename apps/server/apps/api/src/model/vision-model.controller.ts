@@ -1,9 +1,10 @@
 /**
  * 当前用户的视觉模型。密钥只以提示形式返回。
  */
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { ParseIdPipe } from '@libs/shared/common';
+import { AuthGuard } from '@libs/shared/auth';
 import { CreateVisionModelDto } from './dto/create-vision-model.dto.js';
 import { UpdateVisionModelDto } from './dto/update-vision-model.dto.js';
 import { ModelService } from './model.service.js';
@@ -27,13 +28,13 @@ export class VisionModelController {
 
   @Patch(':id')
   /** PATCH /vision-models/:id：更新视觉模型。 */
-  update(@Req() req: Request, @Param('id', ParseIntPipe) id: number, @Body() body: UpdateVisionModelDto) {
+  update(@Req() req: Request, @Param('id', ParseIdPipe) id: string, @Body() body: UpdateVisionModelDto) {
     return this.modelService.updateVision(req.user.userId, id, body);
   }
 
   @Delete(':id')
   /** DELETE /vision-models/:id：删除视觉模型。 */
-  remove(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
+  remove(@Req() req: Request, @Param('id', ParseIdPipe) id: string) {
     return this.modelService.removeVision(req.user.userId, id);
   }
 }

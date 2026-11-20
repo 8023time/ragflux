@@ -14,11 +14,6 @@ export class RegisterDocumentDto implements RegisterDocumentRequest {
   @MaxLength(500, { message: '对象键过长' })
   r2Key!: string;
 
-  @IsString({ message: '请输入文件哈希' })
-  @IsNotEmpty({ message: '请输入文件哈希' })
-  @MaxLength(128, { message: '文件哈希过长' })
-  fileHash!: string;
-
   @IsInt({ message: '文件大小不正确' })
   @Min(1, { message: '文件大小不正确' })
   @Max(MAX_BYTES, { message: '文件超过 32MB' })

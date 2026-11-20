@@ -1,10 +1,10 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { businessIdPattern } from '@libs/shared/common';
 import type { CreateSessionRequest } from '@ragflux/shared/session';
 
 export class CreateSessionDto implements CreateSessionRequest {
-  @IsInt({ message: '知识库不正确' })
-  @Min(1, { message: '知识库不正确' })
-  datasetId!: number;
+  @Matches(businessIdPattern, { message: '知识库不正确' })
+  datasetId!: string;
 
   @IsOptional()
   @IsString({ message: '标题不正确' })

@@ -19,87 +19,6 @@
         "tsConfigPath": "apps/api/tsconfig.app.json"
       }
     },
-    "auth": {
-      "type": "library",
-      "root": "libs/auth",
-      "entryFile": "index",
-      "sourceRoot": "libs/auth/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/auth/tsconfig.lib.json"
-      }
-    },
-    "common": {
-      "type": "library",
-      "root": "libs/common",
-      "entryFile": "index",
-      "sourceRoot": "libs/common/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/common/tsconfig.lib.json"
-      }
-    },
-    "config": {
-      "type": "library",
-      "root": "libs/config",
-      "entryFile": "index",
-      "sourceRoot": "libs/config/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/config/tsconfig.lib.json"
-      }
-    },
-    "database": {
-      "type": "library",
-      "root": "libs/database",
-      "entryFile": "index",
-      "sourceRoot": "libs/database/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/database/tsconfig.lib.json"
-      }
-    },
-    "llm": {
-      "type": "library",
-      "root": "libs/llm",
-      "entryFile": "index",
-      "sourceRoot": "libs/llm/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/llm/tsconfig.lib.json"
-      }
-    },
-    "mail": {
-      "type": "library",
-      "root": "libs/mail",
-      "entryFile": "index",
-      "sourceRoot": "libs/mail/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/mail/tsconfig.lib.json"
-      }
-    },
-    "pipeline": {
-      "type": "library",
-      "root": "libs/pipeline",
-      "entryFile": "index",
-      "sourceRoot": "libs/pipeline/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/pipeline/tsconfig.lib.json"
-      }
-    },
-    "queue": {
-      "type": "library",
-      "root": "libs/queue",
-      "entryFile": "index",
-      "sourceRoot": "libs/queue/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/queue/tsconfig.lib.json"
-      }
-    },
-    "redis": {
-      "type": "library",
-      "root": "libs/redis",
-      "entryFile": "index",
-      "sourceRoot": "libs/redis/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/redis/tsconfig.lib.json"
-      }
-    },
     "relay": {
       "type": "application",
       "root": "apps/relay",
@@ -109,15 +28,6 @@
         "tsConfigPath": "apps/relay/tsconfig.app.json"
       }
     },
-    "storage": {
-      "type": "library",
-      "root": "libs/storage",
-      "entryFile": "index",
-      "sourceRoot": "libs/storage/src",
-      "compilerOptions": {
-        "tsConfigPath": "libs/storage/tsconfig.lib.json"
-      }
-    },
     "worker": {
       "type": "application",
       "root": "apps/worker",
@@ -125,6 +35,33 @@
       "sourceRoot": "apps/worker/src",
       "compilerOptions": {
         "tsConfigPath": "apps/worker/tsconfig.app.json"
+      }
+    },
+    "shared": {
+      "type": "library",
+      "root": "libs/shared",
+      "entryFile": "index",
+      "sourceRoot": "libs/shared/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/shared/tsconfig.lib.json"
+      }
+    },
+    "ai": {
+      "type": "library",
+      "root": "libs/ai",
+      "entryFile": "index",
+      "sourceRoot": "libs/ai/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/ai/tsconfig.lib.json"
+      }
+    },
+    "rag": {
+      "type": "library",
+      "root": "libs/rag",
+      "entryFile": "index",
+      "sourceRoot": "libs/rag/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/rag/tsconfig.lib.json"
       }
     }
   }

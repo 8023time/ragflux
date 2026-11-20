@@ -3,7 +3,7 @@
  */
 import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AuthGuard } from '@libs/auth';
+import { AuthGuard } from '@libs/shared/auth';
 import { ChatService } from './chat.service.js';
 import { ChatCompletionDto } from './dto/chat-completion.dto.js';
 

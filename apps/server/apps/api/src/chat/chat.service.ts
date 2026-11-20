@@ -1,5 +1,5 @@
 /**
- * 问答接口跑问答图，用 SSE 推送增量文本。
+ * 问答接口跑问答流水线，用 SSE 推送增量文本。
  * 结束后把助手消息和 [n] 对应的分块编号、名次、分数写入数据库。
  * 对话模型来自配置。嵌入模型优先用知识库绑定的用户模型，未绑定时用配置里的默认嵌入模型。
  */
@@ -7,8 +7,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Response } from 'express';
 import type { RetrievalHit } from '@ragflux/shared/retrieval';
 import type { ChatStreamEvent } from '@ragflux/shared/session';
-import { LlmService, type ModelEndpoint } from '@libs/llm';
-import { PipelineService } from '@libs/pipeline';
+import { EmbeddingService, type ModelEndpoint } from '@libs/ai';
+import { RagService } from '@libs/rag';
 import { DatasetRepository } from '../dataset/dataset.repository.js';
 import { ModelRepository } from '../model/model.repository.js';
 import { SessionRepository, type CitationInput } from '../session/session.repository.js';
@@ -20,8 +20,8 @@ export class ChatService {
     private readonly sessions: SessionRepository,
     private readonly datasets: DatasetRepository,
     private readonly models: ModelRepository,
-    private readonly pipeline: PipelineService,
-    private readonly llm: LlmService,
+    private readonly engine: RagService,
+    private readonly embedding: EmbeddingService,
   ) {}
 
   /** 执行当前会话问答并通过 SSE 流式返回结果。
@@ -30,7 +30,7 @@ export class ChatService {
    * @param res HTTP 响应对象
    * @returns SSE 响应流
    */
-  async complete(userId: number, body: ChatCompletionDto, res: Response) {
+  async complete(userId: string, body: ChatCompletionDto, res: Response) {
     const session = await this.sessions.findByUser(userId, body.sessionId);
     if (!session) {
       throw new NotFoundException('会话不存在');
@@ -43,8 +43,10 @@ export class ChatService {
 
     const history = await this.sessions.listMessages(session.id);
     await this.sessions.createMessage({ sessionId: session.id, role: 'user', content: body.content });
-    if (!session.title.trim()) {
-      await this.sessions.updateTitle(userId, session.id, body.content.slice(0, 40));
+    // 第一条消息落库后写回标题并刷新更新时间。创建时已经带了标题也要更新这一行，会话列表才会变化。
+    if (history.length === 0 || !session.title.trim()) {
+      const title = session.title.trim() || body.content.slice(0, 40);
+      await this.sessions.updateTitle(userId, session.id, title);
     }
 
     res.status(200);
@@ -55,7 +57,7 @@ export class ChatService {
     res.flushHeaders();
 
     try {
-      const result = await this.pipeline.answer({
+      const result = await this.engine.answer({
         datasetId: dataset.id,
         endpoint,
         question: body.content,
@@ -83,9 +85,9 @@ export class ChatService {
   }
 
   /** 知识库绑了用户嵌入模型就用那一条，否则用配置里的默认模型。 */
-  private async embedEndpoint(userId: number, embedModelId: number | null): Promise<ModelEndpoint> {
+  private async embedEndpoint(userId: string, embedModelId: string | null): Promise<ModelEndpoint> {
     if (!embedModelId) {
-      return this.llm.embeddingEndpoint();
+      return this.embedding.embeddingEndpoint();
     }
     const model = await this.models.findEmbed(userId, embedModelId);
     if (!model || !model.apiKey) {
