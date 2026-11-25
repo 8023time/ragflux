@@ -46,9 +46,10 @@
     }
   },
   "scripts": {
+    "dev": "tsup --watch",
     "build": "tsup"
   },
   "devDependencies": {
-    "tsup": "^8.5.1"
+    "tsup": "catalog:"
   }
 }

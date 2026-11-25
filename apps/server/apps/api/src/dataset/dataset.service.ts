@@ -36,9 +36,7 @@ export class DatasetService {
       this.datasetRepository.countDocumentsByDatasetIds(datasetIds),
       this.datasetRepository.countChunksByDatasetIds(datasetIds),
     ]);
-    const items = rows.map((row) =>
-      toListItem(row, documentCounts.get(row.id) ?? 0, chunkCounts.get(row.id) ?? 0),
-    );
+    const items = rows.map((row) => toListItem(row, documentCounts.get(row.id) ?? 0, chunkCounts.get(row.id) ?? 0));
     return this.responseService.success<DatasetPage>({
       items,
       total: Number(total),

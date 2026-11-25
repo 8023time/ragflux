@@ -6,16 +6,16 @@
 
 ## 能力
 
-| 导出                      | 作用                                                   |
-| ------------------------- | ------------------------------------------------------ |
-| `ResponseModule`          | 全局模块，导出 `ResponseService`                       |
-| `ResponseService`         | 组装成功（`code: 0`）与失败（`code: 1`）响应           |
-| `ResponseCode`            | 业务码：`SUCCESS = 0`、`ERROR = 1`                     |
-| `HttpResponseInterceptor` | 透传响应字段，并把 `data` 中的 `bigint` 转成字符串     |
-| `HttpExceptionFilter`     | 捕获 `HttpException`，按 HTTP 状态码返回错误体并写日志 |
+| 导出                      | 作用                                                      |
+| ------------------------- | --------------------------------------------------------- |
+| `ResponseModule`          | 全局模块，导出 `ResponseService`                          |
+| `ResponseService`         | 组装成功（`code: 0`）与失败（`code: 1`）响应              |
+| `ResponseCode`            | 业务码：`SUCCESS = 0`、`ERROR = 1`                        |
+| `HttpResponseInterceptor` | 透传响应字段，并把 `data` 中的 `bigint` 转成字符串        |
+| `HttpExceptionFilter`     | 捕获 `HttpException`，按 HTTP 状态码返回错误体并写日志    |
 | `createId`                | 调用 `uuid` 的 `v7()`，去掉连字符，固定 32 位小写十六进制 |
-| `isBusinessId`            | 判断字符串是否为 `createId` 的结果                     |
-| `ParseIdPipe`             | 校验路径参数中的业务编号，格式不对时返回 400           |
+| `isBusinessId`            | 判断字符串是否为 `createId` 的结果                        |
+| `ParseIdPipe`             | 校验路径参数中的业务编号，格式不对时返回 400              |
 
 ## 响应结构
 

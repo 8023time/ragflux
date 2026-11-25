@@ -6,19 +6,20 @@ import { GithubIcon } from '@/components/icon';
 import { ThemeButton } from '@/components/ThemeButton';
 import { appConfig } from '@/configs/global-info';
 import { cn } from '@/utils/class-name';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export function Header({ className }: { className?: string }) {
   const NAV = [
     {
-      key: Routes.Chat,
+      key: routePaths.chat,
       label: '对话',
-      active: (pathname: string) => pathname.startsWith(Routes.Chat),
+      active: (pathname: string) => pathname.startsWith(routePaths.chat),
     },
     {
-      key: Routes.Datasets,
+      key: routePaths.datasets,
       label: '知识库',
-      active: (pathname: string) => pathname.startsWith(Routes.Datasets) || pathname.startsWith(Routes.Documents),
+      active: (pathname: string) =>
+        pathname.startsWith(routePaths.datasets) || pathname.startsWith(routePaths.documents),
     },
   ] as const;
   const { pathname } = useLocation();
@@ -26,7 +27,7 @@ export function Header({ className }: { className?: string }) {
   return (
     <header className={cn('grid grid-cols-[1fr_auto_1fr] items-center', className)}>
       <Link
-        to={Routes.Chat}
+        to={routePaths.chat}
         aria-label="返回首页"
         className="flex w-fit items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
@@ -72,7 +73,7 @@ export function Header({ className }: { className?: string }) {
           <ThemeButton />
         </div>
         <Link
-          to={Routes.UserSetting}
+          to={routePaths.userSetting}
           aria-label="用户设置"
           className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >

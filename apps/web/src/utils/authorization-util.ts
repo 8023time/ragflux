@@ -5,7 +5,12 @@ const KeySet = [UserInfo];
 const storage = {
   getUserInfo: () => {
     const userInfoStr = localStorage.getItem(UserInfo);
-    return userInfoStr ? JSON.parse(userInfoStr) : null;
+    if (!userInfoStr) return null;
+    try {
+      return JSON.parse(userInfoStr);
+    } catch {
+      return null;
+    }
   },
   setUserInfo: (value: string | Record<string, unknown>) => {
     const valueStr = typeof value !== 'string' ? JSON.stringify(value) : value;

@@ -6,11 +6,11 @@
 
 ## 能力
 
-| 导出              | 作用                                                            |
-| ----------------- | --------------------------------------------------------------- |
+| 导出              | 作用                                                                 |
+| ----------------- | -------------------------------------------------------------------- |
 | `AppConfigModule` | 按 `NODE_ENV` 加载 `.env.dev` 或 `.env.prod`，并注册 `loadAppConfig` |
-| `loadAppConfig`   | 校验 `process.env` 并返回配置对象；校验失败时抛错，应用无法启动 |
-| `AppConfig`       | `loadAppConfig` 的返回类型                                      |
+| `loadAppConfig`   | 校验 `process.env` 并返回配置对象；校验失败时抛错，应用无法启动      |
+| `AppConfig`       | `loadAppConfig` 的返回类型                                           |
 
 `AppConfigModule` 把 `@nestjs/config` 设为全局模块，各应用导入一次即可注入 `ConfigService`。
 
@@ -21,7 +21,7 @@
 | `environment`    | `NODE_ENV`                                                  | `development` 或 `production`                   |
 | `isProduction`   | `NODE_ENV`                                                  | 是否为 `production`                             |
 | `server`         | `PORT` / `RELAY_PORT` / `WORKER_PORT`                       | API、Relay、Worker 端口                         |
-| `cors.origins`   | `CORS_ORIGINS`                                              | 逗号分隔，去空白后的来源列表                    |
+| `cors.origins`   | `globalConfig`                                              | 仅生产：`production.urls.web`（开发走 Vite 代理，无 CORS）      |
 | `database`       | `DB_*`                                                      | PostgreSQL 连接信息                             |
 | `storage.r2`     | `R2_*`                                                      | Cloudflare R2 / S3 兼容存储                     |
 | `auth.secret`    | `JWT_SECRET`                                                | JWT 签名密钥                                    |
@@ -31,7 +31,7 @@
 | `redis`          | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | Redis 连接信息                                  |
 | `queue.url`      | `RABBITMQ_URL`                                              | RabbitMQ 连接地址，默认 `amqp://127.0.0.1:5672` |
 
-未设置时的默认值：`NODE_ENV` 为 `development`，`PORT` 为 `3001`，`RELAY_PORT` 为 `3002`，`WORKER_PORT` 为 `3003`，`CORS_ORIGINS` 为 `http://127.0.0.1:3000`，`DB_HOST` 为 `localhost`，`DB_PORT` 为 `5432`，`DB_PASSWORD` 为空字符串，`REDIS_HOST` 为 `localhost`，`REDIS_PORT` 为 `6379`，`REDIS_PASSWORD` 为空字符串，`REDIS_DB` 为 `0`，`RABBITMQ_URL` 为 `amqp://127.0.0.1:5672`。端口与本地前端地址来自 `@ragflux/config` 的开发配置。
+未设置时的默认值：`NODE_ENV` 为 `development`，`PORT` 为 `3001`，`RELAY_PORT` 为 `3002`，`WORKER_PORT` 为 `3003`，`DB_HOST` 为 `localhost`，`DB_PORT` 为 `5432`，`DB_PASSWORD` 为空字符串，`REDIS_HOST` 为 `localhost`，`REDIS_PORT` 为 `6379`，`REDIS_PASSWORD` 为空字符串，`REDIS_DB` 为 `0`，`RABBITMQ_URL` 为 `amqp://127.0.0.1:5672`。端口与本地前端地址来自 `@ragflux/config` 的开发配置。
 
 `DB_USER`、`DB_DATABASE`、全部 `R2_*`、`JWT_SECRET`、全部 `LLM_*`、`RESEND_API_KEY` 必须非空。`RESEND_FROM_EMAIL` 必须是合法邮箱。缺项或格式不对时，错误信息会逐条列出变量名。
 

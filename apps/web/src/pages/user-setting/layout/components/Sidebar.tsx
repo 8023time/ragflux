@@ -6,11 +6,11 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { useLogout } from '@/hooks/use-login-request';
 import { useUserInfoStore } from '@/stores/user-info-store';
 import { cn } from '@/utils/class-name';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 const menuItems = [
-  { icon: <SlidersHorizontal className="size-4 shrink-0" />, label: '通用', key: Routes.UserSettingGeneral },
-  { icon: <Boxes className="size-4 shrink-0" />, label: '模型', key: Routes.UserSettingModels },
+  { icon: <SlidersHorizontal className="size-4 shrink-0" />, label: '通用', key: routePaths.userSettingGeneral },
+  { icon: <Boxes className="size-4 shrink-0" />, label: '模型', key: routePaths.userSettingModels },
 ] as const;
 
 export function Sidebar() {
@@ -75,7 +75,7 @@ export function Sidebar() {
         onConfirm={() => {
           setLogoutOpen(false);
           logout().then(
-            () => navigate(Routes.Login),
+            () => navigate(routePaths.login),
             () => undefined,
           );
         }}

@@ -9,7 +9,7 @@ import type {
 } from '@ragflux/shared/session';
 import type { ApiResponse } from '@ragflux/shared/common';
 import { apiPaths } from '@/api/api-paths';
-import userService from '@/services/user-service';
+import { refreshAccessToken } from '@/utils/refresh-token';
 import { useUserInfoStore } from '@/stores/user-info-store';
 import request from '@/utils/request';
 
@@ -84,11 +84,10 @@ const chatService = {
         const isLogin = Boolean(state.user && state.accessToken);
         if (first.status !== 401 || !isLogin) return first;
         try {
-          const refreshed = await userService.refresh();
-          const accessToken = refreshed.data?.accessToken;
+          const accessToken = await refreshAccessToken();
           const current = useUserInfoStore.getState();
           const loggedIn = Boolean(current.user && current.accessToken);
-          if (!accessToken || !loggedIn) throw new Error(refreshed.msg || '请先登录');
+          if (!loggedIn) throw new Error('请先登录');
           current.setAccessToken(accessToken);
           return send(accessToken);
         } catch {
@@ -118,7 +117,11 @@ const chatService = {
       },
       onmessage(message) {
         if (!message.data) return;
-        handlers.onEvent(JSON.parse(message.data) as ChatStreamEvent);
+        try {
+          handlers.onEvent(JSON.parse(message.data) as ChatStreamEvent);
+        } catch {
+          // 忽略无法解析的事件（如 keep-alive 或异常数据），避免中断整段流。
+        }
       },
       onerror(error) {
         throw error;

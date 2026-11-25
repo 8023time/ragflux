@@ -2,14 +2,14 @@ import { Anchor, Group } from '@mantine/core';
 import { Link } from 'react-router';
 import { ThemeButton } from '@/components/ThemeButton';
 import { appConfig } from '@/configs/global-info';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export default function LoginHeader() {
   return (
     <Group justify="space-between" px="xl" h={64} pos="absolute" top={0} left={0} right={0}>
       <Anchor
         component={Link}
-        to={Routes.Root}
+        to={routePaths.root}
         fw={600}
         size="lg"
         c="inherit"

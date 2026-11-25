@@ -1,6 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { useUserInfoStore } from '@/stores/user-info-store';
-import userService from '@/services/user-service';
+import { refreshAccessToken } from '@/utils/refresh-token';
 import message from '@/components/ui/message';
 
 //#region 请求错误码与提示
@@ -181,12 +181,11 @@ request.interceptors.response.use(
     originalRequest._retry = true;
     isRefreshing = true;
     try {
-      const body = await userService.refresh();
-      const accessToken = body.data?.accessToken;
+      const accessToken = await refreshAccessToken();
       const { user, accessToken: currentToken, setAccessToken, clearUserInfo } = useUserInfoStore.getState();
-      if (!accessToken || !user || !currentToken) {
+      if (!user || !currentToken) {
         clearUserInfo();
-        const refreshError = requestError(body.msg || '登录已过期');
+        const refreshError = requestError('登录已过期');
         processQueue(refreshError, null);
         return await Promise.reject(refreshError);
       }

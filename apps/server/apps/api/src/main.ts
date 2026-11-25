@@ -30,8 +30,10 @@ async function bootstrap() {
     }),
   );
 
-  // 解决跨域问题
-  app.enableCors({ origin: corsOrigins, credentials: true });
+  // 仅生产需要跨域（开发走 Vite 代理，同源）
+  if (corsOrigins.length > 0) {
+    app.enableCors({ origin: corsOrigins, credentials: true });
+  }
 
   // 添加前缀 /api
   app.setGlobalPrefix('api');

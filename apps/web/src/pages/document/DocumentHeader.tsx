@@ -2,7 +2,7 @@ import { Anchor, Breadcrumbs, Button, Group, Text } from '@mantine/core';
 import { FlaskConical } from 'lucide-react';
 import { Link } from 'react-router';
 import { useGetDatasetParams } from '@/hooks/use-dataset-params';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export function DocumentHeader() {
   const { datasetId = '', datasetName = '' } = useGetDatasetParams();
@@ -10,7 +10,7 @@ export function DocumentHeader() {
   return (
     <Group justify="space-between" px="xl" py="md">
       <Breadcrumbs>
-        <Anchor component={Link} to={Routes.Datasets} size="sm">
+        <Anchor component={Link} to={routePaths.datasets} size="sm">
           知识库
         </Anchor>
         <Text size="sm" fw={500}>
@@ -19,7 +19,7 @@ export function DocumentHeader() {
       </Breadcrumbs>
       <Button
         component={Link}
-        to={`${Routes.Datasets}/${datasetId}${Routes.Retrieval}`}
+        to={routePaths.datasetRetrieval(datasetId)}
         variant="default"
         leftSection={<FlaskConical size={16} />}
       >

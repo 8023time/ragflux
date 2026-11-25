@@ -1,4 +1,4 @@
-import type { ChatCompletionRequest, ChatStreamEvent, CreateSessionRequest } from '@ragflux/shared/session';
+import type { CreateSessionRequest } from '@ragflux/shared/session';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import message from '@/components/ui/message';
@@ -10,7 +10,6 @@ const enum ChatApiAction {
   FetchSessionMessages = 'fetchSessionMessages',
   CreateSession = 'createSession',
   DeleteSession = 'deleteSession',
-  StreamChat = 'streamChat',
 }
 
 export function useFetchSessionList() {
@@ -34,7 +33,7 @@ export function useFetchSessionMessages() {
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: [ChatApiAction.FetchSessionMessages, sessionId],
-    queryFn: () => chatService.messages(sessionId ?? ''),
+    queryFn: () => chatService.messages(sessionId!),
     enabled: !!sessionId && !isNew,
   });
 
@@ -83,19 +82,4 @@ export function useDeleteSession() {
   });
 
   return { data, loading: isPending, deleteSession: mutateAsync };
-}
-
-export function useStreamChat() {
-  const { isPending: loading, mutateAsync } = useMutation({
-    mutationKey: [ChatApiAction.StreamChat],
-    mutationFn: (input: {
-      body: ChatCompletionRequest;
-      handlers: {
-        signal: AbortSignal;
-        onEvent: (event: ChatStreamEvent) => void;
-      };
-    }) => chatService.stream(input.body, input.handlers),
-  });
-
-  return { loading, streamChat: mutateAsync };
 }

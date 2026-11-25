@@ -2,6 +2,7 @@ import type { LoginRequest, SendCodeRequest } from '@ragflux/shared/auth';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import userService from '@/services/user-service';
 import { useUserInfoStore } from '@/stores/user-info-store';
+import { refreshAccessToken } from '@/utils/refresh-token';
 import message from '@/components/ui/message';
 
 const enum LoginApiAction {
@@ -47,9 +48,9 @@ export function useRefresh() {
 
   const { isPending: loading, mutateAsync } = useMutation({
     mutationKey: [LoginApiAction.Refresh],
-    mutationFn: () => userService.refresh(),
-    onSuccess: ({ data }) => {
-      if (data?.accessToken) setAccessToken(data.accessToken);
+    mutationFn: () => refreshAccessToken(),
+    onSuccess: (accessToken) => {
+      setAccessToken(accessToken);
     },
   });
 

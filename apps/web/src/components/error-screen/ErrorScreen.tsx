@@ -2,7 +2,7 @@ import { Button, Center, Group, Image, Stack, Text, Title } from '@mantine/core'
 import { Component, type ReactNode } from 'react';
 import errorImage from '@/assets/img/error.png';
 import { Link } from 'react-router';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export interface ErrorScreenProps {
   title: string;
@@ -46,19 +46,19 @@ interface State {
 }
 
 export class AppErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { error: null };
+  override state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
-  render() {
+  override render() {
     if (this.state.error) {
       return (
         <ErrorScreen
           title="页面没有加载出来"
           description="再试一次。如果还是不行，回到首页。"
-          primary={{ to: Routes.Root, label: '返回首页' }}
+          primary={{ to: routePaths.root, label: '返回首页' }}
           secondary={{
             label: '重新加载',
             onClick: () => this.setState({ error: null }),

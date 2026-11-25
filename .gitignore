@@ -32,7 +32,7 @@ Thumbs.db
 .vscode/
 
 # AI assistant
-**/AGENTS.md
-**/CLAUDE.md
+# **/AGENTS.md
+# **/CLAUDE.md
 
 docs

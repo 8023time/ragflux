@@ -152,17 +152,11 @@ export function DatasetEditor({ editing, onClose, onSaved }: DatasetEditorProps)
               { value: '0', label: '不使用' },
               ...visionModels.map((model) => ({ value: String(model.id), label: model.name })),
             ]}
-            value={
-              form.values.visionModelId == null
-                ? 'default'
-                : form.values.visionModelId === ''
-                  ? '0'
-                  : form.values.visionModelId
-            }
+            value={visionSelectValue(form.values.visionModelId)}
             error={form.errors.visionModelId}
             onChange={(value) => {
               if (value == null) return;
-              form.setFieldValue('visionModelId', value === 'default' ? null : value === '0' ? '' : value);
+              form.setFieldValue('visionModelId', parseVisionSelect(value));
             }}
           />
           <Button type="submit" disabled={saving} fullWidth>
@@ -220,4 +214,16 @@ function embedPatch(
 
 function defaultLabel(modelId: string | undefined) {
   return modelId ? `默认 · ${modelId}` : '默认模型';
+}
+
+function visionSelectValue(modelId: string | null) {
+  if (modelId == null) return 'default';
+  if (modelId === '') return '0';
+  return modelId;
+}
+
+function parseVisionSelect(value: string): string | null {
+  if (value === 'default') return null;
+  if (value === '0') return '';
+  return value;
 }

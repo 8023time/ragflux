@@ -7,7 +7,7 @@ export default defineConfig([
     dts: false,
     outDir: "dist",
     outExtension: () => ({ js: ".mjs" }),
-    clean: true,
+    clean: false,
     treeshake: true,
   },
   {

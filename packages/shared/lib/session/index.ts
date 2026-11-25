@@ -17,11 +17,16 @@ export interface SessionView {
   status: number;
 }
 
-/** 消息引用的分块信息。 */
+/** 消息引用的分块信息。定位字段在分块重解析后仍保留，用于前端跳转到具体位置。 */
 export interface CitationView {
   position: number;
   chunkId: string;
   score: number;
+  documentId: string;
+  documentName: string;
+  pageNumber: number;
+  elementType: string;
+  chunkIndex: number;
 }
 
 /** 会话消息视图。时间不展示，因此不返回。 */

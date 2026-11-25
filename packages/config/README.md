@@ -39,8 +39,8 @@ import type { GlobalConfig } from "@ragflux/config";
 | `development.ports.api`    | 开发环境 API 端口，当前为 `3001`                  |
 | `development.ports.relay`  | 开发环境 Relay 端口，当前为 `3002`                |
 | `development.ports.worker` | 开发环境 Worker 端口，当前为 `3003`               |
-| `production.hosts.web`     | 生产环境 Web 主机地址                             |
-| `production.hosts.api`     | 生产环境 API 主机地址                             |
+| `production.urls.web`     | 生产环境 Web 主机地址                             |
+| `production.urls.api`     | 生产环境 API 主机地址                             |
 | `production.ports.*`       | 生产环境各服务端口                                |
 
 示例：
@@ -61,7 +61,7 @@ import type { GlobalConfig } from "@ragflux/config";
 
 function getApiUrl(config: GlobalConfig, production: boolean) {
   return production
-    ? config.production.hosts.api
+    ? config.production.urls.api
     : config.development.urls.api;
 }
 ```
@@ -71,7 +71,7 @@ function getApiUrl(config: GlobalConfig, production: boolean) {
 - 仅添加跨应用共享且不敏感的静态值。
 - 不要在本包保存 API 密钥、JWT 密钥、数据库密码或其他 secret。
 - 不要在本包读取 `process.env`、加载 `.env` 或实现运行时校验。
-- 修改地址、端口或配置层级后，应检查 Web、Server 和 CORS 默认配置的所有消费者。
+- 修改地址、端口或配置层级后，应检查 Web、Server 和 CORS 来源的所有消费者。
 
 ## 构建
 

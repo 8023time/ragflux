@@ -1,10 +1,4 @@
-import {
-  createTheme,
-  defaultVariantColorsResolver,
-  MantineProvider,
-  type CSSVariablesResolver,
-  type MantineColorsTuple,
-} from '@mantine/core';
+import { createTheme, MantineProvider } from '@mantine/core';
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import { ThemeEnum } from '@/constants/common';
 
@@ -23,54 +17,15 @@ type ThemeProviderState = {
 
 const ThemeContext = createContext<ThemeProviderState>({ theme: ThemeEnum.Light, setTheme: () => {} });
 
-const ink: MantineColorsTuple = [
-  '#fafafa',
-  '#f5f5f5',
-  '#e5e5e5',
-  '#d4d4d4',
-  '#a3a3a3',
-  '#737373',
-  '#525252',
-  '#404040',
-  '#262626',
-  '#171717',
-];
-
-const inkCssVariables: CSSVariablesResolver = () => ({
-  variables: {},
-  light: {
-    '--mantine-color-ink-filled': 'var(--mantine-color-ink-9)',
-    '--mantine-color-ink-filled-hover': 'var(--mantine-color-ink-8)',
-    '--mantine-color-ink-outline': 'var(--mantine-color-ink-9)',
-    '--mantine-color-anchor': 'var(--mantine-color-ink-9)',
-  },
-  dark: {
-    '--mantine-color-ink-filled': 'var(--mantine-color-ink-0)',
-    '--mantine-color-ink-filled-hover': 'var(--mantine-color-ink-1)',
-    '--mantine-color-ink-outline': 'var(--mantine-color-ink-0)',
-  },
-});
-
+// 直接使用 Mantine 原生主色，不再自定义色板；语义化颜色在 global.css 中统一映射到原生变量。
 const mantineTheme = createTheme({
-  primaryColor: 'ink',
+  primaryColor: 'blue',
   primaryShade: { light: 6, dark: 8 },
   defaultRadius: 'md',
-  variantColorResolver: (input) => {
-    const resolved = defaultVariantColorsResolver(input);
-    const primary = input.color === undefined || input.color === 'ink' || input.color === input.theme.primaryColor;
-    if (input.variant === 'filled' && primary) {
-      return {
-        ...resolved,
-        color: 'light-dark(var(--mantine-color-white), var(--mantine-color-black))',
-      };
-    }
-    return resolved;
-  },
   cursorType: 'pointer',
   fontFamily: 'var(--font-sans)',
   fontFamilyMonospace: 'var(--font-mono)',
   headings: { fontFamily: 'var(--font-display)', fontWeight: '700' },
-  colors: { ink },
 });
 
 export function ThemeProvider({
@@ -99,7 +54,7 @@ export function ThemeProvider({
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
-      <MantineProvider theme={mantineTheme} forceColorScheme={theme} cssVariablesResolver={inkCssVariables}>
+      <MantineProvider theme={mantineTheme} forceColorScheme={theme}>
         {children}
       </MantineProvider>
     </ThemeContext.Provider>

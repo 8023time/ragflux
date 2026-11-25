@@ -36,7 +36,7 @@ import {
   useWatchDocumentProgress,
 } from '@/hooks/use-document-request';
 import { PIPELINE, STATUS_TEXT } from '@/pages/document/status';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 import { ACCEPT_FILES, fileExtension, formatBytes, formatRelativeTime } from '@/utils/format';
 import { renderMarkdown } from '@/utils/markdown';
 
@@ -241,7 +241,7 @@ export function DocumentList() {
                   {doc.status === 'done' ? (
                     <ActionIcon
                       component={Link}
-                      to={`${Routes.Documents}/${doc.id}${Routes.Chunks}`}
+                      to={routePaths.documentChunks(doc.id)}
                       variant="subtle"
                       color="gray"
                       aria-label="查看分块"

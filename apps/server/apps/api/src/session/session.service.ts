@@ -82,7 +82,16 @@ export class SessionService {
     const byMessage = new Map<string, CitationView[]>();
     for (const citation of citations) {
       const list = byMessage.get(citation.messageId) ?? [];
-      list.push({ position: citation.position, chunkId: citation.chunkId, score: citation.score });
+      list.push({
+        position: citation.position,
+        chunkId: citation.chunkId,
+        score: citation.score,
+        documentId: citation.documentId ?? '',
+        documentName: citation.documentName ?? '',
+        pageNumber: citation.pageNumber ?? 0,
+        elementType: citation.elementType ?? 'text',
+        chunkIndex: citation.chunkIndex ?? 0,
+      });
       byMessage.set(citation.messageId, list);
     }
     const data: MessageView[] = rows.map((row) => ({

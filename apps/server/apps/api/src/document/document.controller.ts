@@ -36,11 +36,7 @@ export class DocumentController {
 
   @Post('datasets/:datasetId/documents')
   /** POST /datasets/:datasetId/documents：登记已上传文档。 */
-  register(
-    @Req() req: Request,
-    @Param('datasetId', ParseIdPipe) datasetId: string,
-    @Body() body: RegisterDocumentDto,
-  ) {
+  register(@Req() req: Request, @Param('datasetId', ParseIdPipe) datasetId: string, @Body() body: RegisterDocumentDto) {
     return this.documentService.register(req.user.userId, datasetId, body);
   }
 

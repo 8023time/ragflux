@@ -2,7 +2,10 @@
  * 读写 t_session、t_message、t_message_citation。
  * 删除会话时同时删掉它的消息和引用。
  */
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Pool } from 'pg';
+import type { AppConfig } from '@libs/shared/config';
 import { createId } from '@libs/shared/common';
 import { DatabaseService } from '@libs/shared/database';
 
@@ -10,11 +13,45 @@ export type CitationInput = {
   position: number;
   chunkId: string;
   score: number;
+  documentId: string;
+  documentName: string;
+  pageNumber: number;
+  elementType: string;
+  chunkIndex: number;
 };
 
 @Injectable()
-export class SessionRepository {
-  constructor(private readonly database: DatabaseService) {}
+export class SessionRepository implements OnModuleInit {
+  private readonly pool: Pool;
+
+  constructor(
+    private readonly database: DatabaseService,
+    config: ConfigService<AppConfig>,
+  ) {
+    const db = config.getOrThrow('database');
+    this.pool = new Pool({
+      host: db.host,
+      port: db.port,
+      user: db.user,
+      password: db.password,
+      database: db.database,
+    });
+  }
+
+  /** 启动时确保引用表的定位列存在。分块重解析会重建分块，引用因此存快照列而非外键。
+   * @returns 执行完成的 Promise
+   */
+  async onModuleInit() {
+    await this.pool.query(`
+      ALTER TABLE t_message_citation
+        ADD COLUMN IF NOT EXISTS document_id TEXT,
+        ADD COLUMN IF NOT EXISTS document_name TEXT,
+        ADD COLUMN IF NOT EXISTS page_number INTEGER,
+        ADD COLUMN IF NOT EXISTS element_type TEXT,
+        ADD COLUMN IF NOT EXISTS chunk_index INTEGER
+    `);
+    await this.pool.end();
+  }
 
   /** 查询当前用户的会话，可按知识库筛选。只选择侧边栏用到的列。
    * @param userId 当前用户编号
@@ -24,7 +61,10 @@ export class SessionRepository {
   listByUser(userId: string, datasetId?: string) {
     const query = this.database.client.orm.public.Session.where((row) => row.userId.eq(userId));
     const scoped = datasetId === undefined ? query : query.where((row) => row.datasetId.eq(datasetId));
-    return scoped.orderBy((row) => row.id.desc()).select('id', 'datasetId', 'title', 'status').all();
+    return scoped
+      .orderBy((row) => row.id.desc())
+      .select('id', 'datasetId', 'title', 'status')
+      .all();
   }
 
   /** 查询当前用户的指定会话。
@@ -135,6 +175,11 @@ export class SessionRepository {
           position: citation.position,
           chunkId: citation.chunkId,
           score: citation.score,
+          documentId: citation.documentId,
+          documentName: citation.documentName,
+          pageNumber: citation.pageNumber,
+          elementType: citation.elementType,
+          chunkIndex: citation.chunkIndex,
         });
       }
       return message;

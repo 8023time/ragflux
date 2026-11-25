@@ -2,7 +2,7 @@ import { Anchor, Breadcrumbs, Group, Text } from '@mantine/core';
 import { Link } from 'react-router';
 import { useGetChunkParams } from '@/hooks/use-chunk-params';
 import { useFetchDocumentDetail } from '@/hooks/use-document-request';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export function ChunkHeader() {
   const { documentId } = useGetChunkParams();
@@ -14,7 +14,7 @@ export function ChunkHeader() {
   return (
     <Group px="xl" py="md">
       <Breadcrumbs>
-        <Anchor component={Link} to={datasetId ? `${Routes.Datasets}/${datasetId}` : Routes.Datasets} size="sm">
+        <Anchor component={Link} to={datasetId ? routePaths.dataset(datasetId) : routePaths.datasets} size="sm">
           文档
         </Anchor>
         <Text size="sm" fw={500}>

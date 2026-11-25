@@ -6,7 +6,6 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(globalConfig.development.ports.api),
   RELAY_PORT: z.coerce.number().int().positive().default(globalConfig.development.ports.relay),
   WORKER_PORT: z.coerce.number().int().positive().default(globalConfig.development.ports.worker),
-  CORS_ORIGINS: z.string().default(globalConfig.development.urls.web),
   DB_HOST: z.string().default('localhost'),
   DB_PORT: z.coerce.number().int().positive().default(5432),
   DB_USER: z.string().min(1, '请设置 DB_USER'),
@@ -46,13 +45,12 @@ export function loadAppConfig() {
   }
 
   const env = parsed.data;
-  const corsOrigins = env.CORS_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const isProduction = env.NODE_ENV === 'production';
+  const corsOrigins = isProduction ? [globalConfig.production.urls.web] : [];
 
   return {
     environment: env.NODE_ENV,
-    isProduction: env.NODE_ENV === 'production',
+    isProduction,
     server: {
       port: env.PORT,
       relayPort: env.RELAY_PORT,

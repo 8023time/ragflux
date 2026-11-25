@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 import { SEND_CODE_COOLDOWN_SECONDS, LOGIN_CODE_LENGTH } from '@/constants/login';
 import { useLogin, useSendCode } from '@/hooks/use-login-request';
 import { loginSchema, sendCodeSchema } from '@/pages/login/schemas';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 function LoginForm() {
   const navigate = useNavigate();
@@ -51,10 +51,9 @@ function LoginForm() {
 
   async function send() {
     if (sendingRef.current || countdown > 0) return;
-    const emailCheck = form.validateField('email');
     const parsed = sendCodeSchema.safeParse({ email: form.getValues().email });
-    if (emailCheck.hasError || !parsed.success) {
-      if (!parsed.success) form.setFieldError('email', parsed.error.issues[0]?.message ?? '请输入正确的邮箱地址');
+    if (!parsed.success) {
+      form.setFieldError('email', parsed.error.issues[0]?.message ?? '请输入正确的邮箱地址');
       return;
     }
     sendingRef.current = true;
@@ -76,7 +75,7 @@ function LoginForm() {
       try {
         const session = await login(parsed.data);
         if (!session.data) return;
-        navigate(Routes.Datasets);
+        navigate(routePaths.chat);
       } finally {
         submittingRef.current = false;
       }

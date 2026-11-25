@@ -142,10 +142,15 @@ model Message {
 
 // 消息引用表 - 存储消息与文档分块的引用关系，用于实现消息内容的来源追踪
 model MessageCitation {
-  messageId String @map("message_id") // 消息ID
-  position  Int // 引用位置，表示该引用在消息内容中的位置
-  chunkId   String @map("chunk_id") // 引用的文档分块ID
-  score     Float // 引用的相关性评分，表示该引用与消息内容的相关程度
+  messageId    String  @map("message_id") // 消息ID
+  position     Int // 引用位置，表示该引用在消息内容中的位置
+  chunkId      String  @map("chunk_id") // 引用的文档分块ID
+  score        Float // 引用的相关性评分，表示该引用与消息内容的相关程度
+  documentId   String? @map("document_id") // 引用分块所属文档ID，分块重解析后仍保留
+  documentName String? @map("document_name") // 引用分块所属文档名，快照
+  pageNumber   Int?    @map("page_number") // 引用分块所在页码，快照
+  elementType  String? @map("element_type") // 引用分块元素类型，快照
+  chunkIndex   Int?    @map("chunk_index") // 引用分块在文档内的序号，快照
 
   @@id([messageId, position])
   @@index([chunkId])

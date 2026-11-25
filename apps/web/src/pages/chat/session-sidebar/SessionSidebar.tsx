@@ -69,6 +69,7 @@ export function SessionSidebar() {
     if (datasets.length === 0) return;
     if (!datasetId) {
       const first = datasets[0];
+      if (!first) return;
       setDataset(first.id, first.name, true);
       return;
     }

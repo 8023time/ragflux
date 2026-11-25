@@ -6,32 +6,38 @@ import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import type { ChatService } from './chat.service.js';
 import { formatMemory, type ChatTurn } from '../memory/memory.js';
 
-type QueryRoute = 'direct' | 'rewrite' | 'decompose';
+type QueryRoute = 'direct' | 'rewrite' | 'decompose' | 'clarify';
 
-/** 没有历史时直接检索。有历史时让模型选择直接检索、改写或拆成子问题。
+/** 查询规划结果：要么给出一组检索问题，要么需要反问用户澄清。 */
+export type QueryPlan = { kind: 'queries'; queries: string[] } | { kind: 'clarify'; question: string };
+
+/** 没有历史时直接检索。有历史时让模型选择直接检索、改写、拆成子问题，或反问澄清。
  * @param chat 对话模型
  * @param question 当前问题
  * @param history 已读出的历史消息
- * @returns 用于召回的问题
+ * @returns 查询规划
  */
-export async function planQueries(chat: ChatService, question: string, history: ChatTurn[]): Promise<string[]> {
+export async function planQueries(chat: ChatService, question: string, history: ChatTurn[]): Promise<QueryPlan> {
   if (history.length === 0) {
-    return [question];
+    return { kind: 'queries', queries: [question] };
   }
   const raw = await chat.complete(chat.chatEndpoint(), [
     new SystemMessage(
-      '你是检索路由器。只输出 JSON：{"route":"direct"|"rewrite"|"decompose","queries":["..."]}。direct 表示当前问题可以独立检索；rewrite 表示要结合历史改写成一个问题；decompose 表示拆成最多 4 个子问题。',
+      '你是检索路由器。只输出 JSON：{"route":"direct"|"rewrite"|"decompose"|"clarify","queries":["..."],"question":"..."}。direct 表示当前问题可以独立检索；rewrite 表示要结合历史改写成一个问题；decompose 表示拆成最多 4 个子问题；clarify 表示追问信息不足，需要反问用户澄清。',
     ),
     new HumanMessage(`历史：\n${formatMemory(history)}\n\n当前问题：${question}`),
   ]);
   const planned = readRoute(raw);
   if (planned.route === 'direct') {
-    return [question];
+    return { kind: 'queries', queries: [question] };
   }
   if (planned.route === 'rewrite') {
-    return [await rewriteQuery(chat, question, history, planned.queries)];
+    return { kind: 'queries', queries: [await rewriteQuery(chat, question, history, planned.queries)] };
   }
-  return decomposeQuery(chat, question, planned.queries);
+  if (planned.route === 'decompose') {
+    return { kind: 'queries', queries: await decomposeQuery(chat, question, planned.queries) };
+  }
+  return { kind: 'clarify', question: planned.question.trim() || '你能再具体一点吗？' };
 }
 
 /** 把当前问题改写成一句可以独立检索的话。路由已经给出改写结果时直接使用。
@@ -86,23 +92,29 @@ async function decomposeQuery(chat: ChatService, question: string, queries: stri
 
 /** 解析路由模型返回的 JSON。解析失败时按改写处理。
  * @param text 模型原文
- * @returns 路由和候选问题
+ * @returns 路由、候选问题和澄清问题
  */
-function readRoute(text: string): { route: QueryRoute; queries: string[] } {
+function readRoute(text: string): { route: QueryRoute; queries: string[]; question: string } {
   const match = text.match(/\{[\s\S]*\}/);
   if (!match) {
-    return { route: 'rewrite', queries: [] };
+    return { route: 'rewrite', queries: [], question: '' };
   }
   try {
-    const parsed = JSON.parse(match[0]) as { route?: string; queries?: unknown };
+    const parsed = JSON.parse(match[0]) as { route?: string; queries?: unknown; question?: unknown };
     const queries = Array.isArray(parsed.queries)
       ? parsed.queries.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).slice(0, 4)
       : [];
-    if (parsed.route === 'direct' || parsed.route === 'rewrite' || parsed.route === 'decompose') {
-      return { route: parsed.route, queries };
+    const question = typeof parsed.question === 'string' ? parsed.question.trim() : '';
+    if (
+      parsed.route === 'direct' ||
+      parsed.route === 'rewrite' ||
+      parsed.route === 'decompose' ||
+      parsed.route === 'clarify'
+    ) {
+      return { route: parsed.route, queries, question };
     }
   } catch {
-    return { route: 'rewrite', queries: [] };
+    return { route: 'rewrite', queries: [], question: '' };
   }
-  return { route: 'rewrite', queries: [] };
+  return { route: 'rewrite', queries: [], question: '' };
 }

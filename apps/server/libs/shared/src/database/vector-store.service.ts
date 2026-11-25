@@ -9,9 +9,13 @@ import type { AppConfig } from '@libs/shared/config';
 
 export type VectorSearchHit = {
   chunkId: string;
+  documentId: string;
   documentName: string;
   content: string;
   score: number;
+  pageNumber: number;
+  elementType: string;
+  chunkIndex: number;
 };
 
 const INSERT_BATCH = 25;
@@ -79,6 +83,10 @@ export class VectorStoreService implements OnModuleInit, OnModuleDestroy {
     `);
     await this.pool.query(
       'CREATE INDEX IF NOT EXISTS t_chunk_dataset_model_embedding_idx ON t_chunk (dataset_id, embedding_model)',
+    );
+    await this.pool.query('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+    await this.pool.query(
+      'CREATE INDEX IF NOT EXISTS t_chunk_content_trgm_idx ON t_chunk USING gin (content gin_trgm_ops)',
     );
     this.logger.log('pgvector schema is ready');
   }
@@ -148,7 +156,8 @@ export class VectorStoreService implements OnModuleInit, OnModuleDestroy {
 
   async search(datasetId: string, modelKey: string, queryVector: number[], topK: number) {
     const result = await this.pool.query(
-      `SELECT c.id AS "chunkId", d.name AS "documentName", c.content,
+      `SELECT c.id AS "chunkId", c.document_id AS "documentId", d.name AS "documentName", c.content,
+             c.page_number AS "pageNumber", c.element_type AS "elementType", c.chunk_index AS "chunkIndex",
              1 - (c.embedding <=> $1::vector) AS score
       FROM t_chunk c
       INNER JOIN t_document d ON d.id = c.document_id
@@ -164,8 +173,46 @@ export class VectorStoreService implements OnModuleInit, OnModuleDestroy {
     );
     return result.rows.map((row) => ({
       chunkId: String(row.chunkId),
+      documentId: String(row.documentId),
       documentName: String(row.documentName),
       content: String(row.content),
+      pageNumber: Number(row.pageNumber),
+      elementType: String(row.elementType),
+      chunkIndex: Number(row.chunkIndex),
+      score: roundScore(Number(row.score)),
+    }));
+  }
+
+  /** 按内容关键词召回。用 pg_trgm 相似度和 ILIKE 覆盖中英文字符级匹配，不依赖向量。
+   * @param datasetId 知识库编号
+   * @param query 关键词
+   * @param topK 返回条数
+   * @returns 按相似度排序的命中
+   */
+  async searchKeyword(datasetId: string, query: string, topK: number) {
+    const threshold = 0.02;
+    const result = await this.pool.query(
+      `SELECT c.id AS "chunkId", c.document_id AS "documentId", d.name AS "documentName", c.content,
+             c.page_number AS "pageNumber", c.element_type AS "elementType", c.chunk_index AS "chunkIndex",
+             similarity(c.content, $1) AS score
+      FROM t_chunk c
+      INNER JOIN t_document d ON d.id = c.document_id
+      WHERE c.dataset_id = $2
+        AND c.enabled = TRUE
+        AND d.enabled = TRUE
+        AND (similarity(c.content, $1) > $4 OR c.content ILIKE '%' || $1 || '%')
+      ORDER BY similarity(c.content, $1) DESC
+       LIMIT $3`,
+      [query, datasetId, Math.max(1, Math.min(topK, 100)), threshold],
+    );
+    return result.rows.map((row) => ({
+      chunkId: String(row.chunkId),
+      documentId: String(row.documentId),
+      documentName: String(row.documentName),
+      content: String(row.content),
+      pageNumber: Number(row.pageNumber),
+      elementType: String(row.elementType),
+      chunkIndex: Number(row.chunkIndex),
       score: roundScore(Number(row.score)),
     }));
   }

@@ -3,6 +3,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useEffect, useMemo } from 'react';
 import datasetService from '@/services/dataset-service';
 import message from '@/components/ui/message';
+import { showRequestError } from '@/utils/request';
 
 const enum DatasetApiAction {
   FetchDatasetList = 'fetchDatasetList',
@@ -12,7 +13,7 @@ const enum DatasetApiAction {
 }
 
 export function useFetchDatasetList(page: number, pageSize: number) {
-  const { data, isFetching, isPending, isError, errorUpdatedAt, refetch } = useQuery({
+  const { data, isFetching, isPending, isError, error, errorUpdatedAt, refetch } = useQuery({
     queryKey: [DatasetApiAction.FetchDatasetList, page, pageSize],
     queryFn: () => datasetService.list({ page, pageSize }, { skipGlobalErrorToast: true }),
     placeholderData: keepPreviousData,
@@ -20,8 +21,8 @@ export function useFetchDatasetList(page: number, pageSize: number) {
 
   useEffect(() => {
     if (!isError || isFetching) return;
-    message.error('知识库加载失败');
-  }, [errorUpdatedAt, isError, isFetching]);
+    showRequestError(error, '知识库加载失败');
+  }, [error, errorUpdatedAt, isError, isFetching]);
 
   return { data, loading: isFetching, pending: isPending, isError, refetch };
 }
@@ -30,7 +31,7 @@ const DATASET_LIST_PAGE_LIMIT = 100;
 
 /** 聊天下拉需要全部知识库。列表接口每页最多 100 条，这里按页把后面的接上。 */
 export function useFetchAllDatasets() {
-  const { data, isFetching, isFetchingNextPage, isError, errorUpdatedAt, hasNextPage, fetchNextPage } =
+  const { data, isFetching, isFetchingNextPage, isError, error, errorUpdatedAt, hasNextPage, fetchNextPage } =
     useInfiniteQuery({
       queryKey: [DatasetApiAction.FetchDatasetList, 'all', DATASET_LIST_PAGE_LIMIT],
       queryFn: ({ pageParam }) =>
@@ -45,8 +46,8 @@ export function useFetchAllDatasets() {
 
   useEffect(() => {
     if (!isError || isFetching) return;
-    message.error('知识库加载失败');
-  }, [errorUpdatedAt, isError, isFetching]);
+    showRequestError(error, '知识库加载失败');
+  }, [error, errorUpdatedAt, isError, isFetching]);
 
   useEffect(() => {
     if (!hasNextPage || isFetchingNextPage || isError) return;

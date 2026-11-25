@@ -316,12 +316,7 @@ function toView(row: {
   };
 }
 
-function toProgress(row: {
-  id: string;
-  status: string;
-  progress: number;
-  lastError: string | null;
-}): DocumentProgress {
+function toProgress(row: { id: string; status: string; progress: number; lastError: string | null }): DocumentProgress {
   return {
     id: row.id,
     status: row.status,

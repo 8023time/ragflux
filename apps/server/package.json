@@ -20,14 +20,13 @@
     "start:relay": "node dist/apps/relay/main.js",
     "start:worker": "node dist/apps/worker/main.js",
     "prisma:init": "prisma db init",
-    "prisma:update": "prisma db update",
     "prisma:emit": "prisma contract emit",
+    "prisma:update": "prisma db update",
     "prisma:plan": "prisma migration plan",
     "prisma:apply": "prisma db migrate",
     "prisma:status": "prisma migration status",
     "deploy": "nest deploy",
     "format": "oxfmt",
-    "format:check": "oxfmt --check",
     "lint": "oxlint apps/ libs/"
   },
   "dependencies": {
@@ -62,8 +61,8 @@
     "reflect-metadata": "^0.2.2",
     "resend": "^6.31.0",
     "rxjs": "^7.8.1",
-    "uuid": "^14.0.3",
-    "zod": "^4.6.5"
+    "uuid": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
@@ -76,12 +75,12 @@
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "oxfmt": "^0.73.0",
-    "oxlint": "^1.58.0",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
     "prisma": "8.0.0-rc.17",
     "source-map-support": "^0.5.21",
     "tsconfig-paths-webpack-plugin": "^4.2.0",
-    "typescript": "^6.0.2",
+    "typescript": "catalog:",
     "webpack-node-externals": "^3.0.0"
   }
 }

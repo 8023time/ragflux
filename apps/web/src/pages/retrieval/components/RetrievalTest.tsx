@@ -14,7 +14,7 @@ import {
 import { Search } from 'lucide-react';
 import { Link } from 'react-router';
 import type { RetrievalTestProps } from '@/pages/retrieval/use-retrieval';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export function RetrievalTest({
   datasetId,
@@ -32,7 +32,7 @@ export function RetrievalTest({
     <Stack h="100%" gap={0}>
       <Group px="xl" py="md">
         <Breadcrumbs>
-          <Anchor component={Link} to={`${Routes.Datasets}/${datasetId}`} size="sm">
+          <Anchor component={Link} to={routePaths.dataset(datasetId)} size="sm">
             {title || '文档'}
           </Anchor>
           <Text size="sm" fw={500}>

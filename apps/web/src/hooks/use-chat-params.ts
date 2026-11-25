@@ -1,6 +1,7 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import { ChatSearchParams } from '@/constants/chat';
+import { useUrlParamsWriter } from '@/hooks/use-url-params-writer';
 
 /** 读取聊天页查询参数：知识库编号和名称、会话、是否为刚创建的会话。 */
 export function useGetChatSearchParams() {
@@ -16,23 +17,7 @@ export function useGetChatSearchParams() {
 
 /** 分别设置聊天页的知识库、会话、是否为刚创建的会话。 */
 export function useChatUrlParams() {
-  const [currentQueryParameters, setSearchParams] = useSearchParams();
-  const currentRef = useRef(currentQueryParameters);
-  const pendingRef = useRef<URLSearchParams | null>(null);
-  currentRef.current = currentQueryParameters;
-
-  const write = useCallback(
-    (apply: (params: URLSearchParams) => void, replace = false) => {
-      const next = new URLSearchParams(pendingRef.current ?? currentRef.current);
-      apply(next);
-      pendingRef.current = next;
-      setSearchParams(next, { replace });
-      queueMicrotask(() => {
-        if (pendingRef.current === next) pendingRef.current = null;
-      });
-    },
-    [setSearchParams],
-  );
+  const { write } = useUrlParamsWriter();
 
   const setDatasetId = useCallback(
     (datasetId?: string, replace = false) => {

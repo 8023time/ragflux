@@ -9,7 +9,7 @@ import { DatasetSearchParams } from '@/constants/dataset';
 import { useDeleteDataset, useFetchDatasetList } from '@/hooks/use-dataset-request';
 import { DatasetItem } from '@/pages/dataset/components/DatasetItem';
 import { DatasetEditor } from '@/pages/dataset/DatasetEditor';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 import { showRequestError } from '@/utils/request';
 
 const DATASET_PAGE_SIZE = 12;
@@ -31,7 +31,7 @@ export function DatasetList({ page, onPageChange }: { page: number; onPageChange
   }>(null);
 
   function openDataset(dataset: DatasetListItem) {
-    navigate(`${Routes.Datasets}/${dataset.id}?${DatasetSearchParams.Name}=${encodeURIComponent(dataset.name)}`);
+    navigate(`${routePaths.dataset(dataset.id)}?${DatasetSearchParams.Name}=${encodeURIComponent(dataset.name)}`);
   }
 
   async function removeDataset(datasetId: string) {

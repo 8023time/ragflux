@@ -3,9 +3,6 @@
   "version": "1.0.0",
   "description": "ragflux - 全局配置管理",
   "author": "8023time",
-  "scripts": {
-    "build": "tsup"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -13,7 +10,11 @@
       "default": "./dist/index.mjs"
     }
   },
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup"
+  },
   "devDependencies": {
-    "tsup": "^8.5.1"
+    "tsup": "catalog:"
   }
 }

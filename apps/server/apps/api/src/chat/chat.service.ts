@@ -107,7 +107,16 @@ function citationsFromAnswer(answer: string, hits: RetrievalHit[]): CitationInpu
     }
     seen.add(position);
     const hit = hits[position - 1];
-    citations.push({ position, chunkId: hit.chunkId, score: hit.score });
+    citations.push({
+      position,
+      chunkId: hit.chunkId,
+      score: hit.score,
+      documentId: hit.documentId,
+      documentName: hit.documentName,
+      pageNumber: hit.pageNumber,
+      elementType: hit.elementType,
+      chunkIndex: hit.chunkIndex,
+    });
   }
   return citations;
 }

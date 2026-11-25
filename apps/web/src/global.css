@@ -7,49 +7,37 @@
 @import './fonts.css';
 
 @layer base {
+  /* 语义化颜色统一映射到 Mantine 原生变量：明暗主题由 Mantine 的
+     data-mantine-color-scheme 自动切换，不再维护第二套硬编码色板。
+     仅画布底色、次要/弱化表面在明暗下差异较大，故在 .dark 中单独覆盖。 */
   :root {
     color-scheme: light;
-    --background: #f2f4f7;
-    --foreground: #171717;
-    --card: #ffffff;
-    --card-foreground: #171717;
-    --popover: #ffffff;
-    --popover-foreground: #171717;
-    --primary: #171717;
-    --primary-foreground: #fafafa;
-    --secondary: #e6ebf2;
-    --secondary-foreground: #171717;
-    --muted: #e6ebf2;
-    --muted-foreground: #5d6b7a;
-    --accent: #e3eaf6;
-    --accent-foreground: #171717;
-    --destructive: #dc2626;
-    --border: #d7dee8;
-    --input: #d7dee8;
-    --ring: #3d5a80;
+    --background: var(--mantine-color-gray-1);
+    --foreground: var(--mantine-color-text);
+    --card: var(--mantine-color-body);
+    --card-foreground: var(--mantine-color-text);
+    --popover: var(--mantine-color-body);
+    --popover-foreground: var(--mantine-color-text);
+    --primary: var(--mantine-primary-color-filled);
+    --primary-foreground: var(--mantine-color-white);
+    --secondary: var(--mantine-color-gray-2);
+    --secondary-foreground: var(--mantine-color-text);
+    --muted: var(--mantine-color-gray-2);
+    --muted-foreground: var(--mantine-color-dimmed);
+    --accent: var(--mantine-primary-color-light);
+    --accent-foreground: var(--mantine-primary-color-light-color);
+    --destructive: var(--mantine-color-red-7);
+    --border: var(--mantine-color-default-border);
+    --input: var(--mantine-color-default-border);
+    --ring: var(--mantine-primary-color-filled);
     --radius: 0.5rem;
   }
 
   .dark {
     color-scheme: dark;
-    --background: #10141a;
-    --foreground: #f4f7fb;
-    --card: #171d26;
-    --card-foreground: #f4f7fb;
-    --popover: #171d26;
-    --popover-foreground: #f4f7fb;
-    --primary: #f4f7fb;
-    --primary-foreground: #10141a;
-    --secondary: #222a36;
-    --secondary-foreground: #f4f7fb;
-    --muted: #222a36;
-    --muted-foreground: #9aabbd;
-    --accent: #2a3648;
-    --accent-foreground: #f4f7fb;
-    --destructive: #f07167;
-    --border: rgb(255 255 255 / 12%);
-    --input: rgb(255 255 255 / 16%);
-    --ring: #9bb4d4;
+    --background: var(--mantine-color-dark-8);
+    --secondary: var(--mantine-color-dark-6);
+    --muted: var(--mantine-color-dark-6);
   }
 }
 

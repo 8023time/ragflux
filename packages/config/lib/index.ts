@@ -17,7 +17,7 @@ const globalConfig = {
 
   // 生产环境配置
   production: {
-    hosts: {
+    urls: {
       web: "https://ragflux.8023time.com",
       api: "https://api.ragflux.8023time.com",
     },

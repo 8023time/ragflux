@@ -588,10 +588,45 @@
                   "kind": "scalar"
                 }
               },
+              "chunkIndex": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "documentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "documentName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "elementType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "messageId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "pageNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -616,8 +651,23 @@
                 "chunkId": {
                   "column": "chunk_id"
                 },
+                "chunkIndex": {
+                  "column": "chunk_index"
+                },
+                "documentId": {
+                  "column": "document_id"
+                },
+                "documentName": {
+                  "column": "document_name"
+                },
+                "elementType": {
+                  "column": "element_type"
+                },
                 "messageId": {
                   "column": "message_id"
+                },
+                "pageNumber": {
+                  "column": "page_number"
                 },
                 "position": {
                   "column": "position"
@@ -1463,10 +1513,35 @@
                   "nativeType": "text",
                   "nullable": false
                 },
+                "chunk_index": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "document_id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "document_name": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "element_type": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "message_id": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
+                },
+                "page_number": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "position": {
                   "codecId": "pg/int4@1",
@@ -1804,7 +1879,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5763f7559af9774d913e751c00dfb8805c0573f9fef941df6e437c951975c6ea"
+    "storageHash": "e4f5ed39a3e6ba38393d5a8bce15e3d34a36dcc6609276813970e2c73e7057df"
   },
   "execution": {
     "executionHash": "52c059737b60767400ab9bfc5006676baa772d74decf266cf2b5e7a6b7f8ef28",

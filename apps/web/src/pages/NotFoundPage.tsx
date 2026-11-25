@@ -1,7 +1,7 @@
 import { Button, Center, Image, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router';
 import emoji from '@/assets/img/emoji.png';
-import { Routes } from '@/routes';
+import { routePaths } from '@/routes';
 
 export default function NotFoundPage() {
   return (
@@ -13,7 +13,7 @@ export default function NotFoundPage() {
         <Text c="dimmed" size="sm" ta="center">
           你要找的地址不存在，可能已经被移动或暂时不可用。回到首页，我们继续探索。
         </Text>
-        <Button component={Link} to={Routes.Root} mt="md">
+        <Button component={Link} to={routePaths.root} mt="md">
           返回首页
         </Button>
       </Stack>

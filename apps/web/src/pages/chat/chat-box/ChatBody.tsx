@@ -1,29 +1,16 @@
-import type { CitationView, MessageView } from '@ragflux/shared/session';
+import type { CitationView } from '@ragflux/shared/session';
 import { schemaResolver, useForm } from '@mantine/form';
 import { ActionIcon, Avatar, Badge, Box, Group, Paper, Stack, Text, Textarea, Title } from '@mantine/core';
 import { ArrowUp, Bot, Square, UserRound } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { Virtuoso } from 'react-virtuoso';
 import { z } from 'zod';
-import message from '@/components/ui/message';
 import { MessageType } from '@/constants/chat';
-import {
-  useCreateSession,
-  useFetchSessionMessages,
-  useReloadSessionList,
-  useStreamChat,
-} from '@/hooks/use-chat-request';
-import { useChatSession } from '@/pages/chat/contexts/ChatSessionContext';
-import { useChatUrlParams, useGetChatSearchParams } from '@/hooks/use-chat-params';
+import { useGetChatSearchParams } from '@/hooks/use-chat-params';
+import { useChatBody } from '@/pages/chat/hooks/use-chat-body';
+import { routePaths } from '@/routes';
 import { renderAssistantMarkdown } from '@/utils/markdown';
-import { showRequestError } from '@/utils/request';
-
-interface PanelMessage {
-  id: string;
-  role: string;
-  content: string;
-  citations?: CitationView[];
-}
 
 interface CitationHover {
   messageId: string;
@@ -36,145 +23,32 @@ const chatMessageSchema = z.object({
   content: z.string().trim().min(1),
 });
 
-function toPanel(item: MessageView): PanelMessage {
-  return {
-    id: String(item.id),
-    role: item.role,
-    content: item.content,
-    citations: item.citations,
-  };
+function citationLabel(cite: CitationView): string {
+  const name = cite.documentName || cite.chunkId;
+  return cite.pageNumber > 0 ? `${name} · 第 ${cite.pageNumber} 页` : name;
+}
+
+function citationTarget(cite: CitationView): string | undefined {
+  return cite.documentId ? routePaths.documentChunks(cite.documentId) : undefined;
 }
 
 export function ChatBody() {
-  const { datasetId, datasetName, sessionId, isNew } = useGetChatSearchParams();
-  const { setSessionId, setIsNew } = useChatUrlParams();
-  const { hasEmptySession, setSessionName, removeNewSession } = useChatSession();
-  const reloadSessions = useReloadSessionList();
-  const { createSession } = useCreateSession();
-  const { data: messagesResult } = useFetchSessionMessages();
-  const { streamChat } = useStreamChat();
-  const [messages, setMessages] = useState<PanelMessage[]>([]);
+  const { datasetName } = useGetChatSearchParams();
+  const { messages, streaming, canSend, started, streamingId, send, stop } = useChatBody();
   const form = useForm({
     mode: 'controlled',
     initialValues: { content: '' },
     validate: schemaResolver(chatMessageSchema, { sync: true }),
   });
-  const [streaming, setStreaming] = useState(false);
   const [hover, setHover] = useState<CitationHover | null>(null);
-  const [messageSessionId, setMessageSessionId] = useState(sessionId);
-  const [keepMessages, setKeepMessages] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-  const streamingSessionRef = useRef<string | null>(null);
 
-  if (sessionId !== messageSessionId) {
-    setMessageSessionId(sessionId);
-    if (keepMessages) setKeepMessages(false);
-    else setMessages([]);
-  }
-
-  const canSend = Boolean(datasetId) && !streaming;
-  const started = messages.length > 0;
-  const streamingId = streaming ? messages.at(-1)?.id : undefined;
   const citation = hover
     ? messages.find((item) => item.id === hover.messageId)?.citations?.find((item) => item.position === hover.position)
     : null;
 
-  useEffect(() => {
-    if (streamingSessionRef.current && sessionId === streamingSessionRef.current) return;
-    if (streamingSessionRef.current && sessionId !== streamingSessionRef.current) {
-      streamingSessionRef.current = null;
-    }
-    abortRef.current?.abort();
-    abortRef.current = null;
-  }, [sessionId]);
-
-  useEffect(() => {
-    // 刚用正式编号替换临时编号时，本地消息还在生成，不要按查询结果覆盖。
-    if (streamingSessionRef.current && sessionId === streamingSessionRef.current) return;
-    if (!sessionId || isNew || !messagesResult?.data) return;
-    setMessages(messagesResult.data.map(toPanel));
-  }, [isNew, messagesResult, sessionId]);
-
-  const send = form.onSubmit(async (values) => {
-    if (streaming || !datasetId) return;
-    if (!sessionId && hasEmptySession) {
-      message.error('请先完成当前空会话，再新建会话');
-      return;
-    }
-    const { content } = chatMessageSchema.parse(values);
-    form.reset();
-    let currentId = sessionId;
-    try {
-      if (!currentId || isNew) {
-        const draftId = isNew ? currentId : undefined;
-        const title = content.slice(0, 40);
-        const created = await createSession({ datasetId, title });
-        if (!created.data) return;
-        if (draftId) removeNewSession(draftId);
-        setSessionName(created.data.title || '新会话');
-        currentId = created.data.id;
-        setKeepMessages(true);
-        streamingSessionRef.current = currentId;
-        setSessionId(currentId, true);
-        setIsNew(false, true);
-      }
-      const assistantId = `a-${Date.now()}`;
-      setMessages((current) => [
-        ...current,
-        { id: `u-${Date.now()}`, role: MessageType.User, content },
-        { id: assistantId, role: MessageType.Assistant, content: '' },
-      ]);
-      setStreaming(true);
-      const controller = new AbortController();
-      abortRef.current = controller;
-      await streamChat({
-        body: { sessionId: currentId, content },
-        handlers: {
-          signal: controller.signal,
-          onEvent: (event) => {
-            if (event.type === 'delta') {
-              setMessages((current) =>
-                current.map((item) =>
-                  item.id === assistantId ? { ...item, content: item.content + event.content } : item,
-                ),
-              );
-            }
-            if (event.type === 'done') {
-              setMessages((current) =>
-                current.map((item) =>
-                  item.id === assistantId ? { ...item, id: String(event.messageId), citations: event.citations } : item,
-                ),
-              );
-            }
-            if (event.type === 'error') {
-              setMessages((current) =>
-                current.map((item) =>
-                  item.id === assistantId
-                    ? {
-                        ...item,
-                        content: item.content ? `${item.content}\n\n⚠ ${event.message}` : `⚠ ${event.message}`,
-                      }
-                    : item,
-                ),
-              );
-            }
-          },
-        },
-      });
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        showRequestError(error, '回答失败');
-      }
-    } finally {
-      setStreaming(false);
-      abortRef.current = null;
-      reloadSessions();
-    }
+  const submit = form.onSubmit((values) => {
+    if (send(values.content)) form.reset();
   });
-
-  function stop() {
-    abortRef.current?.abort();
-  }
 
   return (
     <Stack flex={1} gap={0} mih={0}>
@@ -235,20 +109,37 @@ export function ChatBody() {
                               <Text size="xs" c="dimmed">
                                 来源：
                               </Text>
-                              {item.citations.map((cite) => (
-                                <Badge
-                                  key={cite.position}
-                                  component="button"
-                                  type="button"
-                                  variant="outline"
-                                  color="gray"
-                                  className="cite-ref"
-                                  data-cite={cite.position}
-                                  style={{ cursor: 'pointer' }}
-                                >
-                                  [{cite.position}] {cite.chunkId}
-                                </Badge>
-                              ))}
+                              {item.citations.map((cite) => {
+                                const target = citationTarget(cite);
+                                const badge = target ? (
+                                  <Badge
+                                    key={cite.position}
+                                    component={Link}
+                                    to={target}
+                                    variant="outline"
+                                    color="gray"
+                                    className="cite-ref"
+                                    data-cite={cite.position}
+                                    style={{ cursor: 'pointer' }}
+                                  >
+                                    [{cite.position}] {citationLabel(cite)}
+                                  </Badge>
+                                ) : (
+                                  <Badge
+                                    key={cite.position}
+                                    component="button"
+                                    type="button"
+                                    variant="outline"
+                                    color="gray"
+                                    className="cite-ref"
+                                    data-cite={cite.position}
+                                    style={{ cursor: 'pointer' }}
+                                  >
+                                    [{cite.position}] {citationLabel(cite)}
+                                  </Badge>
+                                );
+                                return badge;
+                              })}
                             </Group>
                           ) : null}
                         </Box>
@@ -283,7 +174,7 @@ export function ChatBody() {
         component="form"
         onSubmit={(event) => {
           event.preventDefault();
-          send();
+          submit();
         }}
       >
         <Textarea
@@ -297,7 +188,9 @@ export function ChatBody() {
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
-              if (canSend && form.values.content.trim()) send();
+              if (canSend && form.values.content.trim()) {
+                if (send(form.values.content)) form.reset();
+              }
             }
           }}
         />
@@ -325,9 +218,11 @@ export function ChatBody() {
           style={{ position: 'fixed', top: hover.top, left: hover.left, zIndex: 50, maxWidth: 384 }}
         >
           <Text size="sm" fw={500}>
-            [{citation.position}] {citation.chunkId}
+            [{citation.position}] {citation.documentName || citation.chunkId}
+            {citation.pageNumber > 0 ? ` · 第 ${citation.pageNumber} 页` : ''}
           </Text>
           <Text size="xs" c="dimmed">
+            {citation.elementType && citation.elementType !== 'text' ? `${citation.elementType} · ` : ''}
             相似度 {citation.score.toFixed(3)}
           </Text>
         </Paper>
