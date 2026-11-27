@@ -10,7 +10,7 @@ const chunkService = {
    * @returns {ApiResponse<ChunkView[]>} 分块列表
    */
   list: (documentId: string): Promise<ApiResponse<ChunkView[]>> =>
-    request.get<ChunkView[], ApiResponse<ChunkView[]>>(apiPaths.documents.chunks(documentId)),
+    request.get<ChunkView[], ApiResponse<ChunkView[]>>(apiPaths.chunks.list(documentId)),
 
   /**
    * 修改分块内容或启用状态
@@ -20,7 +20,7 @@ const chunkService = {
    * @returns {ApiResponse<ChunkView>} 更新后的分块
    */
   update: (chunkId: string, body: UpdateChunkRequest): Promise<ApiResponse<ChunkView>> =>
-    request.put<ChunkView, ApiResponse<ChunkView>>(apiPaths.chunks.detail(chunkId), body),
+    request.put<ChunkView, ApiResponse<ChunkView>>(apiPaths.chunks.update(chunkId), body),
 };
 
 export default chunkService;

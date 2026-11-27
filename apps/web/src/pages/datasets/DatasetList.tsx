@@ -1,29 +1,25 @@
 import type { DatasetListItem } from '@ragflux/shared/dataset';
-import { Box, Button, Center, Flex, Group, Pagination, ScrollArea, Stack, Text, ThemeIcon } from '@mantine/core';
-import { Database } from 'lucide-react';
+import { Box, Button, Center, Flex, ScrollArea, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
 import { Loading } from '@/components/loading';
-import { DatasetSearchParams } from '@/constants/dataset';
+import { TablePagination } from '@/components/table-pagination';
 import { useDeleteDataset, useFetchDatasetList } from '@/hooks/use-dataset-request';
-import { DatasetItem } from '@/pages/dataset/components/DatasetItem';
-import { DatasetEditor } from '@/pages/dataset/DatasetEditor';
+import { DatasetItem } from '@/pages/datasets/components/DatasetItem';
 import { routePaths } from '@/routes';
 import { showRequestError } from '@/utils/request';
-
-const DATASET_PAGE_SIZE = 12;
+import { CardContainer } from '@/components/CardContainer';
 
 export function DatasetList({ page, onPageChange }: { page: number; onPageChange: (page: number) => void }) {
   const navigate = useNavigate();
-  const { data: pageData, pending: loading, isError, refetch } = useFetchDatasetList(page, DATASET_PAGE_SIZE);
+  const [pageSize, setPageSize] = useState(20);
+  const { data: pageData, pending: loading, isError, refetch } = useFetchDatasetList(page, pageSize);
   const failed = isError && !pageData?.data;
   const items = pageData?.data?.items ?? [];
   const total = pageData?.data?.total ?? 0;
-  const pageSize = pageData?.data?.pageSize ?? DATASET_PAGE_SIZE;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const { deleteDataset } = useDeleteDataset();
-  const [editing, setEditing] = useState<DatasetListItem | null>(null);
   const [pendingDelete, setPendingDelete] = useState<null | {
     title: string;
     message: string;
@@ -31,7 +27,7 @@ export function DatasetList({ page, onPageChange }: { page: number; onPageChange
   }>(null);
 
   function openDataset(dataset: DatasetListItem) {
-    navigate(`${routePaths.dataset(dataset.id)}?${DatasetSearchParams.Name}=${encodeURIComponent(dataset.name)}`);
+    navigate(routePaths.DatasetFiles(dataset.id));
   }
 
   async function removeDataset(datasetId: string) {
@@ -44,8 +40,8 @@ export function DatasetList({ page, onPageChange }: { page: number; onPageChange
     <Flex direction="column" flex={1} mih={0}>
       <ScrollArea flex={1} scrollbars="y" styles={{ content: { width: '100%', minWidth: 0 } }}>
         <Box px="xl" pb="xl">
-          {loading ? <Loading className="py-20" /> : null}
-          {!loading && failed ? (
+          {loading && <Loading className="py-20" />}
+          {!loading && failed && (
             <Center py={80}>
               <Stack align="center" gap="sm">
                 <Text size="sm" c="dimmed">
@@ -56,25 +52,17 @@ export function DatasetList({ page, onPageChange }: { page: number; onPageChange
                 </Button>
               </Stack>
             </Center>
-          ) : null}
-          {!loading && !failed && items.length === 0 ? (
-            <Center py={80}>
-              <Stack align="center" gap="xs" c="dimmed">
-                <ThemeIcon variant="light" size="xl" color="gray">
-                  <Database size={22} />
-                </ThemeIcon>
-                <Text size="sm">还没有知识库，点击右上角新建</Text>
-              </Stack>
-            </Center>
-          ) : null}
-          {!loading && !failed && items.length > 0 ? (
-            <div className="grid w-full justify-start gap-6 [grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),400px))]">
+          )}
+          {!loading && !failed && items.length === 0 && (
+            <RagFluxEmptyState description="还没有知识库，点击右上角新建" />
+          )}
+          {!loading && !failed && items.length > 0 && (
+            <CardContainer>
               {items.map((dataset) => (
                 <DatasetItem
                   key={dataset.id}
                   dataset={dataset}
                   onOpen={() => openDataset(dataset)}
-                  onEdit={() => setEditing(dataset)}
                   onDelete={() =>
                     setPendingDelete({
                       title: '删除知识库',
@@ -84,19 +72,24 @@ export function DatasetList({ page, onPageChange }: { page: number; onPageChange
                   }
                 />
               ))}
-            </div>
-          ) : null}
+            </CardContainer>
+          )}
         </Box>
       </ScrollArea>
-      {!loading && total > 0 ? (
-        <Group justify="flex-end" px="xl" py="sm">
-          <Pagination value={page} total={pageCount} onChange={onPageChange} />
-        </Group>
-      ) : null}
-
-      {editing ? (
-        <DatasetEditor editing={editing} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />
-      ) : null}
+      {!loading && total > 0 && (
+        <Box component="footer" px="xl" py="sm">
+          <TablePagination
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={onPageChange}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              onPageChange(1);
+            }}
+          />
+        </Box>
+      )}
 
       <ConfirmModal
         open={Boolean(pendingDelete)}

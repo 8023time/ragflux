@@ -9,7 +9,7 @@ export default function LoginHeader() {
     <Group justify="space-between" px="xl" h={64} pos="absolute" top={0} left={0} right={0}>
       <Anchor
         component={Link}
-        to={routePaths.root}
+        to={routePaths.Root}
         fw={600}
         size="lg"
         c="inherit"

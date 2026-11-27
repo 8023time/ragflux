@@ -6,6 +6,7 @@ import type { CitationView, MessageView, SessionView } from '@ragflux/shared/ses
 import { ResponseService } from '@libs/shared/common';
 import { DatasetRepository } from '../dataset/dataset.repository.js';
 import type { CreateSessionDto } from './dto/create-session.dto.js';
+import type { UpdateSessionDto } from './dto/update-session.dto.js';
 import { SessionRepository } from './session.repository.js';
 
 @Injectable()
@@ -51,6 +52,22 @@ export class SessionService {
       title: body.title ?? '',
     });
     return this.responseService.success<SessionView>(toView(row));
+  }
+
+  /**
+   * 修改当前用户的会话标题
+   * - 会话不存在时抛出 NotFoundException
+   * @param {string} userId 当前用户编号
+   * @param {string} sessionId 会话编号
+   * @param {UpdateSessionDto} body 新标题
+   * @returns {ApiResponse<SessionView>} 更新后的会话
+   */
+  async rename(userId: string, sessionId: string, body: UpdateSessionDto) {
+    const updated = await this.sessions.updateTitle(userId, sessionId, body.title);
+    if (!updated) {
+      throw new NotFoundException('会话不存在');
+    }
+    return this.responseService.success<SessionView>(toView(updated));
   }
 
   /** 删除当前用户的会话及历史消息。

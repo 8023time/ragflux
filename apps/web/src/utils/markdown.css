@@ -43,22 +43,18 @@
 
   .md-body code {
     border-radius: 0.25rem;
-    background: #f3f4f6;
+    background: var(--code-inline-bg);
     padding: 0.1em 0.35em;
     font-size: 0.85em;
-  }
-
-  .dark .md-body code {
-    background: #1f2937;
   }
 
   .md-body pre {
     margin: 0.6em 0;
     overflow-x: auto;
     border-radius: 0.6rem;
-    background: #111827;
+    background: var(--code-background);
     padding: 0.75rem 1rem;
-    color: #f9fafb;
+    color: var(--code-foreground);
   }
 
   .md-body pre code {
@@ -68,12 +64,8 @@
   }
 
   .md-body a {
-    color: #2563eb;
+    color: var(--md-link);
     text-decoration: underline;
-  }
-
-  .dark .md-body a {
-    color: #60a5fa;
   }
 
   .md-body table {
@@ -91,18 +83,13 @@
 
   .md-body th,
   .md-body td {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--md-table-border);
     padding: 0.4em 0.6em;
     vertical-align: top;
   }
 
-  .dark .md-body th,
-  .dark .md-body td {
-    border-color: #374151;
-  }
-
-  .dark .md-body th {
-    background: #1f2937;
+  .md-body th {
+    background: var(--md-table-head);
   }
 
   .md-body img {
@@ -117,6 +104,13 @@
     margin-left: 2px;
     color: #3b82f6;
     animation: cursor-blink 1s steps(2) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-body.is-streaming > :last-child::after,
+  .md-body.is-streaming:empty::after {
+    animation: none;
   }
 }
 

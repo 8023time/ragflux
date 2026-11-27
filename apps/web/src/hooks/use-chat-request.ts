@@ -1,4 +1,4 @@
-import type { CreateSessionRequest } from '@ragflux/shared/session';
+import type { CreateSessionRequest, UpdateSessionRequest } from '@ragflux/shared/session';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import message from '@/components/ui/message';
@@ -9,6 +9,7 @@ const enum ChatApiAction {
   FetchSessionList = 'fetchSessionList',
   FetchSessionMessages = 'fetchSessionMessages',
   CreateSession = 'createSession',
+  RenameSession = 'renameSession',
   DeleteSession = 'deleteSession',
 }
 
@@ -65,6 +66,22 @@ export function useCreateSession() {
   });
 
   return { data, loading: isPending, createSession: mutateAsync };
+}
+
+export function useRenameSession() {
+  const queryClient = useQueryClient();
+  const { datasetId } = useGetChatSearchParams();
+
+  const { data, isPending, mutateAsync } = useMutation({
+    mutationKey: [ChatApiAction.RenameSession],
+    mutationFn: (input: { sessionId: string; body: UpdateSessionRequest }) =>
+      chatService.rename(input.sessionId, input.body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [ChatApiAction.FetchSessionList, datasetId] });
+    },
+  });
+
+  return { data, loading: isPending, renameSession: mutateAsync };
 }
 
 export function useDeleteSession() {

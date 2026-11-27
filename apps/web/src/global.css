@@ -7,9 +7,7 @@
 @import './fonts.css';
 
 @layer base {
-  /* 语义化颜色统一映射到 Mantine 原生变量：明暗主题由 Mantine 的
-     data-mantine-color-scheme 自动切换，不再维护第二套硬编码色板。
-     仅画布底色、次要/弱化表面在明暗下差异较大，故在 .dark 中单独覆盖。 */
+  /* 浅色用品牌蓝和浅灰画布。暗色覆盖写在 .dark 里，不要跟着浅色改。 */
   :root {
     color-scheme: light;
     --background: var(--mantine-color-gray-1);
@@ -31,6 +29,24 @@
     --input: var(--mantine-color-default-border);
     --ring: var(--mantine-primary-color-filled);
     --radius: 0.5rem;
+    --segment-active: var(--mantine-color-body);
+    --sidebar-item-hover: rgba(31, 35, 41, 0.08);
+    --sidebar-item-hover-foreground: var(--foreground);
+    --sidebar-item-active: var(--mantine-primary-color-light);
+    --sidebar-item-active-foreground: var(--mantine-primary-color-light-color);
+    --banner-background: linear-gradient(90deg, #f7f9ff 0%, #ecf2ff 100%);
+    --banner-title: #121826;
+    --banner-muted: #4b5568;
+    --table-header-bg: var(--muted);
+    --table-header-color: var(--foreground);
+    --table-cell-color: var(--foreground);
+    --table-border: var(--border);
+    --code-inline-bg: var(--muted);
+    --code-background: #101624;
+    --code-foreground: #e7edf6;
+    --md-link: var(--mantine-color-anchor);
+    --md-table-border: var(--border);
+    --md-table-head: var(--muted);
   }
 
   .dark {
@@ -38,6 +54,21 @@
     --background: var(--mantine-color-dark-8);
     --secondary: var(--mantine-color-dark-6);
     --muted: var(--mantine-color-dark-6);
+    --segment-active: var(--mantine-color-dark-5);
+    --sidebar-item-hover: rgba(255, 255, 255, 0.06);
+    --banner-background: linear-gradient(90deg, var(--mantine-color-dark-7) 0%, var(--mantine-color-dark-6) 100%);
+    --banner-title: var(--mantine-color-dark-0);
+    --banner-muted: var(--mantine-color-dark-2);
+    --table-header-bg: var(--mantine-color-dark-6);
+    --table-header-color: var(--mantine-color-dark-1);
+    --table-cell-color: var(--mantine-color-dark-0);
+    --table-border: var(--mantine-color-dark-4);
+    --code-inline-bg: #1f2937;
+    --code-background: #111827;
+    --code-foreground: #f9fafb;
+    --md-link: #60a5fa;
+    --md-table-border: #374151;
+    --md-table-head: #1f2937;
   }
 }
 
@@ -49,7 +80,6 @@
   }
 
   body {
-    background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
   }
@@ -62,32 +92,39 @@
     font-weight: 700;
     letter-spacing: -0.02em;
   }
+}
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--foreground) 22%, transparent);
-    border-radius: 3px;
-  }
-
-  button:not(:disabled),
-  [role='button']:not(:disabled) {
-    cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: not-allowed;
+/* 浅色画布是浅灰，暗色画布比卡片深一点。两边都用各自的 --background。 */
+@layer components {
+  html.light,
+  html.light body,
+  html.dark,
+  html.dark body {
+    background-color: var(--background);
   }
 }
 
-@layer components {
-  /* ActionIcon 按下时默认会下移，图标按钮不需要这个动画。 */
-  .mantine-ActionIcon-root:active {
-    transform: none;
-  }
+/* 只改浅色的蓝色阶。暗色继续用 Mantine 默认蓝。 */
+:root.light[data-mantine-color-scheme='light'] {
+  --mantine-color-blue-0: #eaf1ff;
+  --mantine-color-blue-1: #d4e3ff;
+  --mantine-color-blue-2: #b7cfff;
+  --mantine-color-blue-3: #8fb4ff;
+  --mantine-color-blue-4: #6b97ff;
+  --mantine-color-blue-5: #3b74f6;
+  --mantine-color-blue-6: #1456f0;
+  --mantine-color-blue-7: #0f46c9;
+  --mantine-color-blue-8: #0c389f;
+  --mantine-color-blue-9: #092c7a;
+}
+
+/* 暗色 light 变体默认是不透明近黑色。改成很淡的一层，避免选中块变成一块深色。 */
+:root.dark[data-mantine-color-scheme='dark'] {
+  --mantine-color-blue-light: color-mix(in srgb, var(--mantine-color-blue-4) 12%, transparent);
+  --mantine-color-blue-light-hover: color-mix(in srgb, var(--mantine-color-blue-4) 18%, transparent);
+  --mantine-primary-color-light: var(--mantine-color-blue-light);
+  --mantine-primary-color-light-hover: var(--mantine-color-blue-light-hover);
+  --mantine-primary-color-light-color: var(--mantine-color-blue-2);
 }
 
 @theme inline {

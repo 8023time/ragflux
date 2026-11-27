@@ -13,7 +13,6 @@ export class RetrievalController {
   constructor(private readonly retrievalService: RetrievalService) {}
 
   @Post('test')
-  /** POST /retrieval/test：执行知识库检索测试并返回命中分块。 */
   test(@Req() req: Request, @Body() body: RetrievalTestDto) {
     return this.retrievalService.test(req.user.userId, body);
   }

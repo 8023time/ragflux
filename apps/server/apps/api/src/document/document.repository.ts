@@ -24,6 +24,18 @@ export class DocumentRepository {
       .all();
   }
 
+  /** 按文档汇总分块数量。没有编号时不查库。
+   * @param documentIds 文档编号
+   * @returns 文档编号到分块数
+   */
+  async countChunksByDocumentIds(documentIds: string[]) {
+    if (documentIds.length === 0) return new Map<string, number>();
+    const rows = await this.database.client.orm.public.Chunk.where((row) => row.documentId.in(documentIds))
+      .groupBy('documentId')
+      .aggregate((agg) => ({ total: agg.count() }));
+    return new Map(rows.map((row) => [row.documentId, Number(row.total)]));
+  }
+
   /** 按编号查询文档。
    * @param documentId 文档编号
    * @returns 文档记录，不存在时返回 null

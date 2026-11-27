@@ -39,6 +39,7 @@ export interface DocumentView {
   enabled: boolean;
   lastError: string | null;
   createdAt: string;
+  chunkCount: number;
 }
 
 /** 文档解析进度。版本号只在服务端比对任务，不返回。 */

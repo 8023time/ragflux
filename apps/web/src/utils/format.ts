@@ -1,14 +1,3 @@
-export function formatRelativeTime(iso: string) {
-  const time = new Date(iso).getTime();
-  if (!Number.isFinite(time)) return '';
-  const delta = Date.now() - time;
-  if (delta < 60_000) return '刚刚';
-  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)} 分钟前`;
-  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)} 小时前`;
-  if (delta < 7 * 86_400_000) return `${Math.floor(delta / 86_400_000)} 天前`;
-  return new Date(iso).toLocaleDateString('zh-CN');
-}
-
 export function formatBytes(bytes: number) {
   if (!Number.isFinite(bytes) || bytes < 0) return '';
   if (bytes < 1024) return `${bytes} B`;

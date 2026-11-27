@@ -27,8 +27,8 @@ export interface DatasetView {
   id: string;
 }
 
-/** 知识库列表项。只包含列表展示和编辑用到的字段，文档数与分块数由服务端汇总。 */
-export interface DatasetListItem {
+/** 单个知识库的配置。更新页用来展示模型与解析模板。 */
+export interface DatasetDetail {
   id: string;
   name: string;
   description: string;
@@ -37,9 +37,15 @@ export interface DatasetListItem {
   embedModelId: string | null;
   visionModel: string;
   visionModelId: string;
+}
+
+/** 知识库列表项。模型与分块配置不在列表中返回。 */
+export interface DatasetListItem {
+  id: string;
+  name: string;
+  description: string;
   updatedAt: string;
   documentCount: number;
-  chunkCount: number;
 }
 
 /** 知识库分页结果。 */

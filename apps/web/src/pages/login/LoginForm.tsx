@@ -75,7 +75,7 @@ function LoginForm() {
       try {
         const session = await login(parsed.data);
         if (!session.data) return;
-        navigate(routePaths.chat);
+        navigate(routePaths.Chat);
       } finally {
         submittingRef.current = false;
       }
@@ -128,7 +128,7 @@ function LoginForm() {
           >
             {sending ? '发送中...' : countdown > 0 ? `${countdown} 秒` : codeSent ? '重新发送' : '发送验证码'}
           </Button>
-          {form.errors.email ? <Input.Error id="login-email-error">{form.errors.email}</Input.Error> : null}
+          {form.errors.email && <Input.Error id="login-email-error">{form.errors.email}</Input.Error>}
         </Box>
 
         <Stack gap={4}>
@@ -136,7 +136,7 @@ function LoginForm() {
             <Text component="label" htmlFor="login-code" size="sm" fw={500}>
               验证码
             </Text>
-            {codeSent ? (
+            {codeSent && (
               <Button
                 type="button"
                 variant="subtle"
@@ -147,7 +147,7 @@ function LoginForm() {
               >
                 更换邮箱
               </Button>
-            ) : null}
+            )}
           </Group>
           <TextInput
             id="login-code"

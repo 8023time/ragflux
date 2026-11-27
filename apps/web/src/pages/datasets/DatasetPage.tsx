@@ -1,8 +1,8 @@
 import { Box, Flex } from '@mantine/core';
 import { useState } from 'react';
 import { PageContainer } from '@/layout/components/PageContainer';
-import { DatasetHeader } from '@/pages/dataset/DatasetHeader';
-import { DatasetList } from '@/pages/dataset/DatasetList';
+import { DatasetHeader } from '@/pages/datasets/DatasetHeader';
+import { DatasetList } from '@/pages/datasets/DatasetList';
 
 export default function DatasetPage() {
   const [page, setPage] = useState(1);

@@ -1,5 +1,6 @@
 import type {
   CreateDatasetRequest,
+  DatasetDetail,
   DatasetPage,
   DatasetView,
   ListDatasetRequest,
@@ -31,7 +32,15 @@ const datasetService = {
    * @returns {ApiResponse<DatasetView>} 新建的知识库
    */
   create: (body: CreateDatasetRequest): Promise<ApiResponse<DatasetView>> =>
-    request.post<DatasetView, ApiResponse<DatasetView>>(apiPaths.datasets.list, body),
+    request.post<DatasetView, ApiResponse<DatasetView>>(apiPaths.datasets.create, body),
+
+  /**
+   * 查询单个知识库配置
+   * @param {string} datasetId 知识库编号
+   * @returns {ApiResponse<DatasetDetail>} 知识库配置
+   */
+  detail: (datasetId: string): Promise<ApiResponse<DatasetDetail>> =>
+    request.get<DatasetDetail, ApiResponse<DatasetDetail>>(apiPaths.dataset.detail(datasetId)),
 
   /**
    * 修改知识库配置
@@ -41,7 +50,7 @@ const datasetService = {
    * @returns {ApiResponse<DatasetView>} 更新后的知识库
    */
   update: (datasetId: string, body: UpdateDatasetRequest): Promise<ApiResponse<DatasetView>> =>
-    request.put<DatasetView, ApiResponse<DatasetView>>(apiPaths.datasets.detail(datasetId), body),
+    request.put<DatasetView, ApiResponse<DatasetView>>(apiPaths.dataset.update(datasetId), body),
 
   /**
    * 删除知识库
@@ -49,7 +58,7 @@ const datasetService = {
    * @returns {ApiResponse<null>} null
    */
   delete: (datasetId: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.datasets.detail(datasetId)),
+    request.delete<null, ApiResponse<null>>(apiPaths.dataset.delete(datasetId)),
 };
 
 export default datasetService;

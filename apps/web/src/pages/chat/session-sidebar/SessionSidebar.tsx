@@ -1,8 +1,9 @@
-import { ActionIcon, Group, ScrollArea, Select, Stack, Text } from '@mantine/core';
+import { ActionIcon, Group, ScrollArea, Select, Stack } from '@mantine/core';
 import { CheckCheck, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { useDeleteSession, useFetchSessionList } from '@/hooks/use-chat-request';
+import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
+import { useDeleteSession, useFetchSessionList, useRenameSession } from '@/hooks/use-chat-request';
 import { useFetchAllDatasets } from '@/hooks/use-dataset-request';
 import { useChatSession, type SidebarSession } from '@/pages/chat/contexts/ChatSessionContext';
 import { useSidebarControl } from '@/pages/chat/contexts/SidebarControlContext';
@@ -13,11 +14,21 @@ import { SessionItem } from './SessionItem';
 export function SessionSidebar() {
   const { isOpen } = useSidebarControl();
   const { datasetId, datasetName, isNew } = useGetChatSearchParams();
-  const { setDatasetId, setDataset, setSessionId, setIsNew } = useChatUrlParams();
-  const { sessionId, sessionName, setSessionName, setHasEmptySession, newSessions, addNewSession, removeNewSession } =
-    useChatSession();
+  const { setDatasetId, setDataset, setSession } = useChatUrlParams();
+  const {
+    sessionId,
+    sessionName,
+    setSessionName,
+    setHasEmptySession,
+    newSessions,
+    addNewSession,
+    renameNewSession,
+    removeNewSession,
+    dropPersistedNewSessions,
+  } = useChatSession();
   const { items: datasets } = useFetchAllDatasets();
   const { deleteSession } = useDeleteSession();
+  const { renameSession } = useRenameSession();
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [pendingIds, setPendingIds] = useState<string[]>([]);
@@ -30,7 +41,8 @@ export function SessionSidebar() {
     [sessions, datasetId],
   );
   const visibleSessions = useMemo((): SidebarSession[] => {
-    const drafts = newSessions.filter((item) => item.isNew && item.datasetId === datasetId);
+    const persistedIds = new Set(persistedSessions.map((item) => item.id));
+    const drafts = newSessions.filter((item) => item.datasetId === datasetId && !persistedIds.has(item.id));
     return [...drafts, ...persistedSessions];
   }, [datasetId, newSessions, persistedSessions]);
   const visibleIds = useMemo(() => new Set(visibleSessions.map((session) => session.id)), [visibleSessions]);
@@ -53,13 +65,22 @@ export function SessionSidebar() {
   const matchedName = matchedSession ? matchedSession.title || '新会话' : '';
 
   useEffect(() => {
+    const rows = sessionResult?.data;
+    if (!rows) return;
+    dropPersistedNewSessions(rows.map((item) => item.id));
+  }, [dropPersistedNewSessions, sessionResult?.data]);
+
+  useEffect(() => {
     if (isNew) {
-      if (sessionName !== '新会话') setSessionName('新会话');
+      const draft = newSessions.find((item) => item.id === sessionId && item.isNew);
+      if (!draft) return;
+      const name = draft.title.trim() || '新会话';
+      if (sessionName !== name) setSessionName(name);
       return;
     }
     if (!matchedName || matchedName === sessionName) return;
     setSessionName(matchedName);
-  }, [isNew, matchedName, sessionName, setSessionName]);
+  }, [isNew, matchedName, newSessions, sessionId, sessionName, setSessionName]);
 
   useEffect(() => {
     setHasEmptySession(newSessions.some((item) => item.isNew && item.datasetId === datasetId));
@@ -83,8 +104,7 @@ export function SessionSidebar() {
     const name = datasets.find((item) => item.id === id)?.name;
     if (!name) return;
     setDataset(id, name);
-    setSessionId();
-    setIsNew(false);
+    setSession();
   }
 
   function selectSession(id: string) {
@@ -92,20 +112,19 @@ export function SessionSidebar() {
     if (draft) {
       setSessionName(draft.title || '新会话');
       setDatasetId(draft.datasetId);
-      setSessionId(id);
-      setIsNew(true);
+      setSession(id, true);
       return;
     }
     const found = sessions.find((item) => item.id === id);
     if (found) {
       setSessionName(found.title || '新会话');
       setDatasetId(found.datasetId);
-      setSessionId(id);
-      setIsNew(false);
+      setSession(id, false);
       return;
     }
-    setSessionId(id);
-    setIsNew(false);
+    const pending = newSessions.find((item) => item.id === id);
+    if (pending) setSessionName(pending.title || '新会话');
+    setSession(id, false);
   }
 
   function createAndSelect() {
@@ -125,32 +144,39 @@ export function SessionSidebar() {
       isNew: true,
     });
     setSessionName('新会话');
-    setSessionId(tempId);
-    setIsNew(true);
+    setSession(tempId, true);
   }
 
   async function deleteSessions(ids: string[]) {
     const unique = [...new Set(ids)];
     if (unique.length === 0 || !datasetId) return true;
-    const draftIds = unique.filter((id) => newSessions.some((item) => item.id === id && item.isNew));
-    const persistedIds = unique.filter((id) => !draftIds.includes(id));
-    for (const id of draftIds) removeNewSession(id);
-    if (sessionId != null && draftIds.includes(sessionId)) {
-      setSessionId();
-      setIsNew(false);
+    const localIds = unique.filter((id) => newSessions.some((item) => item.id === id));
+    const draftOnlyIds = localIds.filter((id) => newSessions.some((item) => item.id === id && item.isNew));
+    for (const id of localIds) removeNewSession(id);
+    if (sessionId != null && draftOnlyIds.includes(sessionId)) {
+      setSession();
       setSessionName('');
     }
+    const persistedIds = unique.filter((id) => !draftOnlyIds.includes(id));
     if (persistedIds.length === 0) return true;
     const results = await Promise.allSettled(persistedIds.map((id) => deleteSession(id).then(() => id)));
     const removed = results.flatMap((item) => (item.status === 'fulfilled' ? [item.value] : []));
     if (removed.length > 0) {
       const removedSet = new Set(removed);
-      if (sessionId != null && removedSet.has(sessionId)) {
-        setSessionId();
-        setIsNew(false);
-      }
+      if (sessionId != null && removedSet.has(sessionId)) setSession();
     }
     return removed.length === persistedIds.length;
+  }
+
+  async function renameOne(session: SidebarSession, title: string) {
+    if (session.isNew) {
+      renameNewSession(session.id, title);
+      if (session.id === sessionId) setSessionName(title);
+      return;
+    }
+    if (newSessions.some((item) => item.id === session.id)) renameNewSession(session.id, title);
+    await renameSession({ sessionId: session.id, body: { title } });
+    if (session.id === sessionId) setSessionName(title);
   }
 
   function toggleSelected(id: string) {
@@ -215,9 +241,9 @@ export function SessionSidebar() {
           >
             <Plus size={16} />
           </ActionIcon>
-          {visibleSessions.length > 0 ? (
+          {visibleSessions.length > 0 && (
             <Group gap={4}>
-              {selecting ? (
+              {selecting && (
                 <>
                   <ActionIcon
                     variant={allSelected ? 'light' : 'subtle'}
@@ -239,7 +265,7 @@ export function SessionSidebar() {
                     <Trash2 size={16} />
                   </ActionIcon>
                 </>
-              ) : null}
+              )}
               <ActionIcon
                 variant={selecting ? 'light' : 'subtle'}
                 color="gray"
@@ -253,15 +279,11 @@ export function SessionSidebar() {
                 <ListChecks size={16} />
               </ActionIcon>
             </Group>
-          ) : null}
+          )}
         </Group>
       </Stack>
-      <ScrollArea flex={1} px="xs">
-        {visibleSessions.length === 0 ? (
-          <Text c="dimmed" size="xs" ta="center" py="xl">
-            暂无会话，发送问题即自动创建
-          </Text>
-        ) : null}
+      <ScrollArea flex={1} px="xs" style={{ '--scrollarea-scrollbar-size': '8px' }}>
+        {visibleSessions.length === 0 && <RagFluxEmptyState description="暂无会话，发送问题即自动创建" />}
         {visibleSessions.map((session) => (
           <SessionItem
             key={session.id}
@@ -272,6 +294,7 @@ export function SessionSidebar() {
             onSelect={() => selectSession(session.id)}
             onToggleSelected={() => toggleSelected(session.id)}
             onDelete={() => setPendingIds([session.id])}
+            onRename={(title) => renameOne(session, title)}
           />
         ))}
       </ScrollArea>

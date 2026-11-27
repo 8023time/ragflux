@@ -9,40 +9,43 @@ import {
   type RouteObject,
 } from 'react-router';
 import { Loading } from '@/components/loading';
-import { ErrorScreen, AppErrorBoundary } from '@/components/error-screen/ErrorScreen';
-import RootLayout from '@/layout/RootLayout';
+import { ErrorScreen } from '@/components/error-screen';
 import { useAuthStore } from '@/stores/auth-store';
 import { useIsLogin } from '@/stores/user-info-store';
 
-/** 路径真相：参数名（:datasetId、:documentId）只在这里定义一次。 */
 const paths = {
-  root: '/',
-  login: '/login',
-  chat: '/chat',
-  datasets: '/datasets',
-  documents: '/documents',
-  dataset: '/datasets/:datasetId',
-  datasetRetrieval: '/datasets/:datasetId/retrieval',
-  documentChunks: '/documents/:documentId/chunks',
-  userSetting: '/user-setting',
-  userSettingGeneral: '/user-setting/general',
-  userSettingModels: '/user-setting/models',
-  notFound: '/*',
+  Root: '/',
+  Login: '/login',
+  Chat: '/chat',
+  Datasets: '/datasets',
+  Documents: '/documents',
+  Dataset: '/datasets/:datasetId',
+  DatasetRetrieval: '/datasets/:datasetId/retrieval',
+  DatasetDetail: '/dataset/:datasetId',
+  DatasetFiles: '/dataset/:datasetId/files',
+  DatasetSetting: '/dataset/:datasetId/setting',
+  DocumentChunks: '/documents/:documentId/chunks',
+  UserSetting: '/user-setting',
+  UserSettingGeneral: '/user-setting/general',
+  UserSettingModels: '/user-setting/models',
+  NotFound: '/*',
 } as const;
 
-/** 唯一对外暴露的路径出口。静态路径是字符串，带参数的路径是构造器。 */
 export const routePaths = {
-  root: paths.root,
-  login: paths.login,
-  chat: paths.chat,
-  datasets: paths.datasets,
-  documents: paths.documents,
-  dataset: (datasetId: string) => generatePath(paths.dataset, { datasetId }),
-  datasetRetrieval: (datasetId: string) => generatePath(paths.datasetRetrieval, { datasetId }),
-  documentChunks: (documentId: string) => generatePath(paths.documentChunks, { documentId }),
-  userSetting: paths.userSetting,
-  userSettingGeneral: paths.userSettingGeneral,
-  userSettingModels: paths.userSettingModels,
+  Root: paths.Root,
+  Login: paths.Login,
+  Chat: paths.Chat,
+  Datasets: paths.Datasets,
+  Documents: paths.Documents,
+  Dataset: (datasetId: string) => generatePath(paths.Dataset, { datasetId }),
+  DatasetDetail: (datasetId: string) => generatePath(paths.DatasetDetail, { datasetId }),
+  DatasetRetrieval: (datasetId: string) => generatePath(paths.DatasetRetrieval, { datasetId }),
+  DatasetFiles: (datasetId: string) => generatePath(paths.DatasetFiles, { datasetId }),
+  DatasetSetting: (datasetId: string) => generatePath(paths.DatasetSetting, { datasetId }),
+  DocumentChunks: (documentId: string) => generatePath(paths.DocumentChunks, { documentId }),
+  UserSetting: paths.UserSetting,
+  UserSettingGeneral: paths.UserSettingGeneral,
+  UserSettingModels: paths.UserSettingModels,
 };
 
 function AuthPending() {
@@ -57,7 +60,7 @@ function GuestOnly() {
   const { booted } = useAuthStore();
   const isLogin = useIsLogin();
   if (!booted) return <AuthPending />;
-  if (isLogin) return <Navigate to={paths.chat} replace />;
+  if (isLogin) return <Navigate to={paths.Chat} replace />;
   return <Outlet />;
 }
 
@@ -65,7 +68,7 @@ function RequireAuth() {
   const { booted } = useAuthStore();
   const isLogin = useIsLogin();
   if (!booted) return <AuthPending />;
-  if (!isLogin) return <Navigate to={paths.login} replace />;
+  if (!isLogin) return <Navigate to={paths.Login} replace />;
   return <Outlet />;
 }
 
@@ -77,14 +80,13 @@ function RouteFallback() {
       title="页面没有加载出来"
       description="再试一次。如果还是不行，回到首页。"
       extra={extra}
-      primary={{ to: paths.root, label: '返回首页' }}
+      primary={{ to: paths.Root, label: '返回首页' }}
       secondary={{ label: '重新加载', onClick: () => window.location.reload() }}
     />
   );
 }
 
 type PageImporter = () => Promise<{ default: ComponentType }>;
-
 type LazyRouteConfig = Omit<RouteObject, 'Component' | 'children'> & {
   Component?: PageImporter;
   children?: LazyRouteConfig[];
@@ -106,7 +108,7 @@ const withLazyRoute = (
 
 const routeConfigOptions: LazyRouteConfig[] = [
   {
-    path: paths.login,
+    path: paths.Login,
     element: <GuestOnly />,
     children: [
       {
@@ -116,58 +118,75 @@ const routeConfigOptions: LazyRouteConfig[] = [
     ],
   },
   {
-    path: paths.notFound,
+    path: paths.NotFound,
     Component: () => import('@/pages/NotFoundPage'),
   },
   {
-    path: paths.root,
+    path: paths.Root,
     element: <RequireAuth />,
     children: [
       {
-        element: (
-          <AppErrorBoundary>
-            <RootLayout />
-          </AppErrorBoundary>
-        ),
+        path: paths.Root,
+        Component: () => import('@/layout/RootLayout'),
         children: [
           {
             index: true,
-            element: <Navigate to={paths.chat} replace />,
+            element: <Navigate to={paths.Chat} replace />,
           },
           {
-            path: paths.chat,
+            path: paths.Chat,
             Component: () => import('@/pages/chat/ChatPage'),
           },
           {
-            path: paths.datasets,
-            Component: () => import('@/pages/dataset/DatasetPage'),
+            path: paths.Datasets,
+            Component: () => import('@/pages/datasets/DatasetPage'),
           },
           {
-            path: paths.dataset,
-            Component: () => import('@/pages/document/DocumentPage'),
+            path: paths.Dataset,
+            Component: () => import('@/pages/datasets/DatasetLayout'),
+            children: [
+              {
+                index: true,
+                Component: () => import('@/pages/dataset/files/FilesPage'),
+              },
+              {
+                path: paths.DatasetRetrieval,
+                Component: () => import('@/pages/retrieval/RetrievalPage'),
+              },
+            ],
           },
           {
-            path: paths.datasetRetrieval,
-            Component: () => import('@/pages/retrieval/RetrievalPage'),
+            path: paths.DatasetDetail,
+            Component: () => import('@/pages/dataset/layout/DatasetLayout'),
+            children: [
+              {
+                path: paths.DatasetFiles,
+                Component: () => import('@/pages/dataset/files/FilesPage'),
+              },
+              {
+                path: paths.DatasetSetting,
+                Component: () => import('@/pages/dataset/setting/SettingPage'),
+              },
+            ],
           },
           {
-            path: paths.documentChunks,
+            path: paths.DocumentChunks,
             Component: () => import('@/pages/chunk/ChunkPage'),
           },
           {
-            path: paths.userSetting,
+            path: paths.UserSetting,
             Component: () => import('@/pages/user-setting/layout/UserSettingLayout'),
             children: [
               {
                 index: true,
-                element: <Navigate to={paths.userSettingGeneral} replace />,
+                element: <Navigate to={paths.UserSettingGeneral} replace />,
               },
               {
-                path: paths.userSettingGeneral,
+                path: paths.UserSettingGeneral,
                 Component: () => import('@/pages/user-setting/general/GeneralSettingsPage'),
               },
               {
-                path: paths.userSettingModels,
+                path: paths.UserSettingModels,
                 Component: () => import('@/pages/user-setting/models/ModelSettingsPage'),
               },
             ],

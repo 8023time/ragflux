@@ -4,13 +4,15 @@ export const apiPaths = {
   auth: {
     sendCode: `${appConfig.apiBase}/auth/send-code`,
     login: `${appConfig.apiBase}/auth/login`,
-    logout: `${appConfig.apiBase}/auth/logout`,
-    me: `${appConfig.apiBase}/auth/me`,
     refresh: `${appConfig.apiBase}/auth/refresh`,
+    me: `${appConfig.apiBase}/auth/me`,
+    logout: `${appConfig.apiBase}/auth/logout`,
   },
   sessions: {
     list: `${appConfig.apiBase}/sessions`,
-    detail: (sessionId: string) => `${appConfig.apiBase}/sessions/${sessionId}`,
+    create: `${appConfig.apiBase}/sessions`,
+    rename: (sessionId: string) => `${appConfig.apiBase}/sessions/${sessionId}`,
+    delete: (sessionId: string) => `${appConfig.apiBase}/sessions/${sessionId}`,
     messages: (sessionId: string) => `${appConfig.apiBase}/sessions/${sessionId}/messages`,
   },
   chat: {
@@ -18,21 +20,30 @@ export const apiPaths = {
   },
   datasets: {
     list: `${appConfig.apiBase}/datasets`,
-    detail: (datasetId: string) => `${appConfig.apiBase}/datasets/${datasetId}`,
-    documents: (datasetId: string) => `${appConfig.apiBase}/datasets/${datasetId}/documents`,
+    create: `${appConfig.apiBase}/datasets`,
+    listDocuments: (datasetId: string) => `${appConfig.apiBase}/datasets/${datasetId}/documents`,
+    registerDocument: (datasetId: string) => `${appConfig.apiBase}/datasets/${datasetId}/documents`,
+  },
+  dataset: {
+    detail: (datasetId: string) => `${appConfig.apiBase}/dataset/${datasetId}`,
+    update: (datasetId: string) => `${appConfig.apiBase}/dataset/${datasetId}`,
+    delete: (datasetId: string) => `${appConfig.apiBase}/dataset/${datasetId}`,
   },
   documents: {
-    uploadUrl: `${appConfig.apiBase}/documents/upload-url`,
+    createUploadUrl: `${appConfig.apiBase}/documents/upload-url`,
     batchStatus: `${appConfig.apiBase}/documents/batch-status`,
     detail: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}`,
+    update: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}`,
+    delete: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}`,
     preview: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/preview`,
     download: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/download`,
+    progress: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/progress`,
     parse: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/parse`,
     stop: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/stop`,
-    chunks: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/chunks`,
   },
   chunks: {
-    detail: (chunkId: string) => `${appConfig.apiBase}/chunks/${encodeURIComponent(chunkId)}`,
+    list: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/chunks`,
+    update: (chunkId: string) => `${appConfig.apiBase}/chunks/${encodeURIComponent(chunkId)}`,
   },
   models: {
     defaults: `${appConfig.apiBase}/models/defaults`,
@@ -41,11 +52,15 @@ export const apiPaths = {
   },
   embedModels: {
     list: `${appConfig.apiBase}/embed-models`,
-    detail: (id: string) => `${appConfig.apiBase}/embed-models/${id}`,
+    create: `${appConfig.apiBase}/embed-models`,
+    update: (id: string) => `${appConfig.apiBase}/embed-models/${id}`,
+    delete: (id: string) => `${appConfig.apiBase}/embed-models/${id}`,
   },
   visionModels: {
     list: `${appConfig.apiBase}/vision-models`,
-    detail: (id: string) => `${appConfig.apiBase}/vision-models/${id}`,
+    create: `${appConfig.apiBase}/vision-models`,
+    update: (id: string) => `${appConfig.apiBase}/vision-models/${id}`,
+    delete: (id: string) => `${appConfig.apiBase}/vision-models/${id}`,
   },
   retrieval: {
     test: `${appConfig.apiBase}/retrieval/test`,

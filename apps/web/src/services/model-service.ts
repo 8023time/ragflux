@@ -31,7 +31,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 新建的嵌入模型
    */
   createEmbed: (body: CreateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.embedModels.list, body),
+    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.embedModels.create, body),
 
   /**
    * 删除嵌入模型
@@ -39,7 +39,7 @@ const modelService = {
    * @returns {ApiResponse<null>} null
    */
   deleteEmbed: (id: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.embedModels.detail(id)),
+    request.delete<null, ApiResponse<null>>(apiPaths.embedModels.delete(id)),
 
   /**
    * 列出当前用户的视觉模型
@@ -55,7 +55,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 新建的视觉模型
    */
   createVision: (body: CreateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.visionModels.list, body),
+    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.visionModels.create, body),
 
   /**
    * 删除视觉模型
@@ -63,7 +63,7 @@ const modelService = {
    * @returns {ApiResponse<null>} null
    */
   deleteVision: (id: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.visionModels.detail(id)),
+    request.delete<null, ApiResponse<null>>(apiPaths.visionModels.delete(id)),
 
   /**
    * 使用未保存的连接信息测试嵌入模型连通性

@@ -29,11 +29,11 @@ export function ChatHeader() {
         <Text c="dimmed" size="sm" truncate>
           {datasetName || '未选择知识库'}
         </Text>
-        {sessionName ? (
+        {sessionName && (
           <Text size="sm" fw={500} truncate>
             / {sessionName}
           </Text>
-        ) : null}
+        )}
       </Group>
     </Group>
   );

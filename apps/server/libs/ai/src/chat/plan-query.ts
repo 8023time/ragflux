@@ -1,6 +1,6 @@
 /**
  * 用短期记忆规划检索问题。只调用对话模型，不访问知识库。
- * 没有历史时直接用当前问题，避免无意义的路由请求。
+ * 没有历史时，打招呼直接回复；其余问题用原文检索，避免无意义的路由请求。
  */
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import type { ChatService } from './chat.service.js';
@@ -11,7 +11,11 @@ type QueryRoute = 'direct' | 'rewrite' | 'decompose' | 'clarify';
 /** 查询规划结果：要么给出一组检索问题，要么需要反问用户澄清。 */
 export type QueryPlan = { kind: 'queries'; queries: string[] } | { kind: 'clarify'; question: string };
 
-/** 没有历史时直接检索。有历史时让模型选择直接检索、改写、拆成子问题，或反问澄清。
+/** 整句都是寒暄时不检索。后面跟着具体问题时仍要检索。 */
+const SMALL_TALK =
+  /^(?:(?:你好|您好)[呀啊哦]?|嗨|哈喽|hi|hello|hey|在吗|在不在|早上好|中午好|下午好|晚上好|谢谢|谢谢你|多谢)[!！。.~～?？\s]*$/i;
+
+/** 没有历史时，寒暄直接回复，其余问题直接检索。有历史时让模型选择直接检索、改写、拆成子问题，或反问澄清。
  * @param chat 对话模型
  * @param question 当前问题
  * @param history 已读出的历史消息
@@ -19,6 +23,15 @@ export type QueryPlan = { kind: 'queries'; queries: string[] } | { kind: 'clarif
  */
 export async function planQueries(chat: ChatService, question: string, history: ChatTurn[]): Promise<QueryPlan> {
   if (history.length === 0) {
+    if (SMALL_TALK.test(question.trim())) {
+      const reply = await chat.complete(chat.chatEndpoint(), [
+        new SystemMessage(
+          '你是知识库问答助手。用户只是在打招呼，不需要检索知识库。用一两句中文回应，并请对方提出具体问题。',
+        ),
+        new HumanMessage(question.trim()),
+      ]);
+      return { kind: 'clarify', question: reply.trim() || '你好，想问知识库里的什么？' };
+    }
     return { kind: 'queries', queries: [question] };
   }
   const raw = await chat.complete(chat.chatEndpoint(), [

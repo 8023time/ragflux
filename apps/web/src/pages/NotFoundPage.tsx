@@ -1,22 +1,25 @@
-import { Button, Center, Image, Stack, Text, Title } from '@mantine/core';
+import { EmptyState, Button, Image, Stack } from '@mantine/core';
 import { Link } from 'react-router';
-import emoji from '@/assets/img/emoji.png';
 import { routePaths } from '@/routes';
+import NotFound_Png from '@/assets/img/404.png';
 
 export default function NotFoundPage() {
   return (
-    <Center h="100vh" px="md">
-      <Stack align="center" maw={520} gap="sm">
-        <Image src={emoji} alt="" w={96} h={96} />
-        <Title order={1}>404</Title>
-        <Title order={3}>这页暂时走丢了</Title>
-        <Text c="dimmed" size="sm" ta="center">
+    <Stack align="center" justify="center" mih="100vh" px="md">
+      <EmptyState>
+        <EmptyState.Indicator>
+          <Image src={NotFound_Png} alt="页面未找到插画" fit="contain" h={200} w="auto" />
+        </EmptyState.Indicator>
+        <EmptyState.Title>404</EmptyState.Title>
+        <EmptyState.Description>
           你要找的地址不存在，可能已经被移动或暂时不可用。回到首页，我们继续探索。
-        </Text>
-        <Button component={Link} to={routePaths.root} mt="md">
-          返回首页
-        </Button>
-      </Stack>
-    </Center>
+        </EmptyState.Description>
+        <EmptyState.Actions>
+          <Button variant="default" component={Link} to={routePaths.Root}>
+            返回首页
+          </Button>
+        </EmptyState.Actions>
+      </EmptyState>
+    </Stack>
   );
 }

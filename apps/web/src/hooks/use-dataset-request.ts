@@ -7,6 +7,7 @@ import { showRequestError } from '@/utils/request';
 
 const enum DatasetApiAction {
   FetchDatasetList = 'fetchDatasetList',
+  FetchDataset = 'fetchDataset',
   CreateDataset = 'createDataset',
   UpdateDataset = 'updateDataset',
   DeleteDataset = 'deleteDataset',
@@ -27,22 +28,46 @@ export function useFetchDatasetList(page: number, pageSize: number) {
   return { data, loading: isFetching, pending: isPending, isError, refetch };
 }
 
+export function useFetchDataset(datasetId: string) {
+  const { data, isFetching, isPending, isError, error, errorUpdatedAt } = useQuery({
+    queryKey: [DatasetApiAction.FetchDataset, datasetId],
+    queryFn: () => datasetService.detail(datasetId),
+    enabled: Boolean(datasetId),
+  });
+
+  useEffect(() => {
+    if (!isError || isFetching) return;
+    showRequestError(error, '知识库加载失败');
+  }, [error, errorUpdatedAt, isError, isFetching]);
+
+  return { data, loading: isPending, isError };
+}
+
 const DATASET_LIST_PAGE_LIMIT = 100;
 
 /** 聊天下拉需要全部知识库。列表接口每页最多 100 条，这里按页把后面的接上。 */
 export function useFetchAllDatasets() {
-  const { data, isFetching, isFetchingNextPage, isError, error, errorUpdatedAt, hasNextPage, fetchNextPage } =
-    useInfiniteQuery({
-      queryKey: [DatasetApiAction.FetchDatasetList, 'all', DATASET_LIST_PAGE_LIMIT],
-      queryFn: ({ pageParam }) =>
-        datasetService.list({ page: pageParam, pageSize: DATASET_LIST_PAGE_LIMIT }, { skipGlobalErrorToast: true }),
-      initialPageParam: 1,
-      getNextPageParam: (lastPage) => {
-        const page = lastPage.data;
-        if (!page || page.items.length === 0 || page.page * page.pageSize >= page.total) return undefined;
-        return page.page + 1;
-      },
-    });
+  const {
+    data,
+    isFetching,
+    isFetchingNextPage,
+    isError,
+    error,
+    errorUpdatedAt,
+    hasNextPage,
+    fetchNextPage,
+    isPending,
+  } = useInfiniteQuery({
+    queryKey: [DatasetApiAction.FetchDatasetList, 'all', DATASET_LIST_PAGE_LIMIT],
+    queryFn: ({ pageParam }) =>
+      datasetService.list({ page: pageParam, pageSize: DATASET_LIST_PAGE_LIMIT }, { skipGlobalErrorToast: true }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const page = lastPage.data;
+      if (!page || page.items.length === 0 || page.page * page.pageSize >= page.total) return undefined;
+      return page.page + 1;
+    },
+  });
 
   useEffect(() => {
     if (!isError || isFetching) return;
@@ -56,7 +81,7 @@ export function useFetchAllDatasets() {
 
   const items = useMemo(() => data?.pages.flatMap((page) => page.data?.items ?? []) ?? [], [data]);
 
-  return { items };
+  return { items, loading: isPending || isFetching };
 }
 
 export function useCreateDataset() {
@@ -84,6 +109,7 @@ export function useUpdateDataset() {
     onSuccess: () => {
       message.success('知识库更新成功');
       queryClient.invalidateQueries({ queryKey: [DatasetApiAction.FetchDatasetList] });
+      queryClient.invalidateQueries({ queryKey: [DatasetApiAction.FetchDataset] });
     },
   });
 

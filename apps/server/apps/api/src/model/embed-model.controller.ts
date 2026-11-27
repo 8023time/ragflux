@@ -15,25 +15,21 @@ export class EmbedModelController {
   constructor(private readonly modelService: ModelService) {}
 
   @Get()
-  /** GET /embed-models：列出当前用户的嵌入模型。 */
   list(@Req() req: Request) {
     return this.modelService.listEmbed(req.user.userId);
   }
 
   @Post()
-  /** POST /embed-models：创建嵌入模型。 */
   create(@Req() req: Request, @Body() body: CreateEmbedModelDto) {
     return this.modelService.createEmbed(req.user.userId, body);
   }
 
   @Patch(':id')
-  /** PATCH /embed-models/:id：更新嵌入模型。 */
   update(@Req() req: Request, @Param('id', ParseIdPipe) id: string, @Body() body: UpdateEmbedModelDto) {
     return this.modelService.updateEmbed(req.user.userId, id, body);
   }
 
   @Delete(':id')
-  /** DELETE /embed-models/:id：删除嵌入模型。 */
   remove(@Req() req: Request, @Param('id', ParseIdPipe) id: string) {
     return this.modelService.removeEmbed(req.user.userId, id);
   }

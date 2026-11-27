@@ -1,5 +1,4 @@
 import { Image } from '@mantine/core';
-import { UserRound } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import logo from '@/assets/img/logo.svg';
 import { GithubIcon } from '@/components/icon';
@@ -7,19 +6,20 @@ import { ThemeButton } from '@/components/ThemeButton';
 import { appConfig } from '@/configs/global-info';
 import { cn } from '@/utils/class-name';
 import { routePaths } from '@/routes';
+import { RagFluxAvatar } from '@/components/RagFluxAvatar';
 
 export function Header({ className }: { className?: string }) {
   const NAV = [
     {
-      key: routePaths.chat,
+      key: routePaths.Chat,
       label: '对话',
-      active: (pathname: string) => pathname.startsWith(routePaths.chat),
+      active: (pathname: string) => pathname.startsWith(routePaths.Chat),
     },
     {
-      key: routePaths.datasets,
+      key: routePaths.Datasets,
       label: '知识库',
       active: (pathname: string) =>
-        pathname.startsWith(routePaths.datasets) || pathname.startsWith(routePaths.documents),
+        pathname.startsWith(routePaths.Datasets) || pathname.startsWith(routePaths.Documents),
     },
   ] as const;
   const { pathname } = useLocation();
@@ -27,7 +27,7 @@ export function Header({ className }: { className?: string }) {
   return (
     <header className={cn('grid grid-cols-[1fr_auto_1fr] items-center', className)}>
       <Link
-        to={routePaths.chat}
+        to={routePaths.Chat}
         aria-label="返回首页"
         className="flex w-fit items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
@@ -49,8 +49,8 @@ export function Header({ className }: { className?: string }) {
               className={cn(
                 'rounded-full px-3 py-1.5 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
                 active
-                  ? 'bg-[var(--mantine-color-body)] font-medium text-[var(--foreground)]'
-                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
+                  ? 'bg-(--segment-active) font-medium text-(--foreground)'
+                  : 'text-(--muted-foreground) hover:text-(--foreground)',
               )}
             >
               {item.label}
@@ -59,7 +59,7 @@ export function Header({ className }: { className?: string }) {
         })}
       </nav>
 
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex items-center justify-end gap-6">
         <div className="flex items-center gap-0.5">
           <a
             href={appConfig.githubUrl}
@@ -72,12 +72,8 @@ export function Header({ className }: { className?: string }) {
           </a>
           <ThemeButton />
         </div>
-        <Link
-          to={routePaths.userSetting}
-          aria-label="用户设置"
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-        >
-          <UserRound size={16} />
+        <Link to={routePaths.UserSetting} aria-label="用户设置">
+          <RagFluxAvatar />
         </Link>
       </div>
     </header>

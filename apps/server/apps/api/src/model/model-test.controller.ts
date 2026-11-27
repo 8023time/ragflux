@@ -14,19 +14,16 @@ export class ModelTestController {
   constructor(private readonly modelService: ModelService) {}
 
   @Get('defaults')
-  /** GET /models/defaults：返回配置中的默认模型标识。 */
   defaults() {
     return this.modelService.defaults();
   }
 
   @Post('test-embed')
-  /** POST /models/test-embed：测试嵌入模型连通性且不写库。 */
   testEmbed(@Body() body: TestEmbedModelDto) {
     return this.modelService.testEmbed(body);
   }
 
   @Post('test-vision')
-  /** POST /models/test-vision：测试视觉模型连通性且不写库。 */
   testVision(@Body() body: TestVisionModelDto) {
     return this.modelService.testVision(body);
   }

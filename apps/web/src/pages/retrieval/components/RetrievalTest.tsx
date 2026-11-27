@@ -1,45 +1,11 @@
-import {
-  Anchor,
-  Breadcrumbs,
-  Button,
-  Group,
-  Paper,
-  Progress,
-  ScrollArea,
-  Slider,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
+import { Button, Group, Paper, Progress, ScrollArea, Slider, Stack, Text, TextInput } from '@mantine/core';
 import { Search } from 'lucide-react';
-import { Link } from 'react-router';
+import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
 import type { RetrievalTestProps } from '@/pages/retrieval/use-retrieval';
-import { routePaths } from '@/routes';
 
-export function RetrievalTest({
-  datasetId,
-  title,
-  query,
-  form,
-  hits,
-  searching,
-  searched,
-  expanded,
-  run,
-  toggle,
-}: RetrievalTestProps) {
+export function RetrievalTest({ query, form, hits, searching, searched, expanded, run, toggle }: RetrievalTestProps) {
   return (
     <Stack h="100%" gap={0}>
-      <Group px="xl" py="md">
-        <Breadcrumbs>
-          <Anchor component={Link} to={routePaths.dataset(datasetId)} size="sm">
-            {title || '文档'}
-          </Anchor>
-          <Text size="sm" fw={500}>
-            检索测试
-          </Text>
-        </Breadcrumbs>
-      </Group>
       <ScrollArea flex={1} px="xl" pb="xl">
         <Stack gap="md">
           <Paper withBorder p="lg" component="form" onSubmit={(event) => run(event)}>
@@ -66,13 +32,7 @@ export function RetrievalTest({
               仅召回已启用的文档分块
             </Text>
           </Paper>
-          {searched && hits.length === 0 ? (
-            <Paper withBorder py="xl" ta="center">
-              <Text c="dimmed" size="sm">
-                无命中分块
-              </Text>
-            </Paper>
-          ) : null}
+          {searched && hits.length === 0 && <RagFluxEmptyState className="py-16" description="无命中分块" />}
           {hits.map((hit) => {
             const open = expanded.has(hit.chunkId);
             const color = hit.score >= 0.6 ? 'green' : hit.score >= 0.4 ? 'blue' : 'gray';

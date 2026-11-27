@@ -4,6 +4,11 @@ export interface CreateSessionRequest {
   title?: string;
 }
 
+/** 修改会话标题。 */
+export interface UpdateSessionRequest {
+  title: string;
+}
+
 /** 按知识库筛选会话。 */
 export interface ListSessionsRequest {
   datasetId?: string;

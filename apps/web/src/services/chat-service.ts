@@ -6,6 +6,7 @@ import type {
   ListSessionsRequest,
   MessageView,
   SessionView,
+  UpdateSessionRequest,
 } from '@ragflux/shared/session';
 import type { ApiResponse } from '@ragflux/shared/common';
 import { apiPaths } from '@/api/api-paths';
@@ -28,7 +29,16 @@ const chatService = {
    * @returns {ApiResponse<SessionView>} 新建的会话
    */
   create: (body: CreateSessionRequest): Promise<ApiResponse<SessionView>> =>
-    request.post<SessionView, ApiResponse<SessionView>>(apiPaths.sessions.list, body),
+    request.post<SessionView, ApiResponse<SessionView>>(apiPaths.sessions.create, body),
+
+  /**
+   * 修改会话标题
+   * @param {string} sessionId 会话编号
+   * @param {UpdateSessionRequest} body 新标题
+   * @returns {ApiResponse<SessionView>} 更新后的会话
+   */
+  rename: (sessionId: string, body: UpdateSessionRequest): Promise<ApiResponse<SessionView>> =>
+    request.patch<SessionView, ApiResponse<SessionView>>(apiPaths.sessions.rename(sessionId), body),
 
   /**
    * 删除会话
@@ -36,7 +46,7 @@ const chatService = {
    * @returns {ApiResponse<null>} null
    */
   delete: (sessionId: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.sessions.detail(sessionId)),
+    request.delete<null, ApiResponse<null>>(apiPaths.sessions.delete(sessionId)),
 
   /**
    * 列出会话中的消息

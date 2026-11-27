@@ -87,7 +87,8 @@ export class DocumentService {
       throw new NotFoundException('知识库不存在');
     }
     const rows = await this.documents.listByDataset(datasetId);
-    return this.responseService.success<DocumentView[]>(rows.map(toView));
+    const chunkCounts = await this.documents.countChunksByDocumentIds(rows.map((row) => row.id));
+    return this.responseService.success<DocumentView[]>(rows.map((row) => toView(row, chunkCounts.get(row.id) ?? 0)));
   }
 
   /** 登记已上传文件并投递解析任务。
@@ -111,7 +112,7 @@ export class DocumentService {
       r2Key: body.r2Key,
       sizeBytes: body.sizeBytes,
     });
-    return this.responseService.success<DocumentView>(toView(row));
+    return this.responseService.success<DocumentView>(toView(row, 0));
   }
 
   /** 获取当前用户文档详情。
@@ -121,7 +122,8 @@ export class DocumentService {
    */
   async detail(userId: string, documentId: string) {
     const owned = await this.owned(userId, documentId);
-    return this.responseService.success<DocumentView>(toView(owned));
+    const chunkCount = await this.countChunks(owned.id);
+    return this.responseService.success<DocumentView>(toView(owned, chunkCount));
   }
 
   /** 更新当前用户文档的启用状态。
@@ -136,7 +138,8 @@ export class DocumentService {
     if (!row) {
       throw new NotFoundException('文档不存在');
     }
-    return this.responseService.success<DocumentView>(toView(row));
+    const chunkCount = await this.countChunks(row.id);
+    return this.responseService.success<DocumentView>(toView(row, chunkCount));
   }
 
   /** 删除当前用户文档及其对象存储文件。
@@ -273,6 +276,11 @@ export class DocumentService {
     return document;
   }
 
+  private async countChunks(documentId: string): Promise<number> {
+    const counts = await this.documents.countChunksByDocumentIds([documentId]);
+    return counts.get(documentId) ?? 0;
+  }
+
   private async signGet(document: DocumentRow, download: boolean): Promise<DocumentLink> {
     if (!document.r2Key) {
       throw new NotFoundException('文件不存在');
@@ -292,17 +300,20 @@ export class DocumentService {
   }
 }
 
-function toView(row: {
-  id: string;
-  datasetId: string;
-  name: string;
-  sizeBytes: number;
-  status: string;
-  progress: number;
-  enabled: boolean;
-  lastError: string | null;
-  createdAt: string;
-}): DocumentView {
+function toView(
+  row: {
+    id: string;
+    datasetId: string;
+    name: string;
+    sizeBytes: number;
+    status: string;
+    progress: number;
+    enabled: boolean;
+    lastError: string | null;
+    createdAt: string;
+  },
+  chunkCount: number,
+): DocumentView {
   return {
     id: row.id,
     datasetId: row.datasetId,
@@ -313,6 +324,7 @@ function toView(row: {
     enabled: row.enabled,
     lastError: row.lastError,
     createdAt: row.createdAt,
+    chunkCount,
   };
 }
 

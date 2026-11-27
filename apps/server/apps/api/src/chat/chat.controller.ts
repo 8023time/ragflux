@@ -13,7 +13,6 @@ export class ChatController {
   constructor(private readonly chatService: ChatService) {}
 
   @Post('completions')
-  /** POST /chat/completions：以 SSE 流式返回当前会话的问答结果。 */
   complete(@Req() req: Request, @Body() body: ChatCompletionDto, @Res() res: Response) {
     return this.chatService.complete(req.user.userId, body, res);
   }

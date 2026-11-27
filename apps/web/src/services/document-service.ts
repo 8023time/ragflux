@@ -19,7 +19,7 @@ const documentService = {
    * @returns {ApiResponse<UploadUrlResponse>} 预签名地址
    */
   createUploadUrl: (body: CreateUploadUrlRequest): Promise<ApiResponse<UploadUrlResponse>> =>
-    request.post<UploadUrlResponse, ApiResponse<UploadUrlResponse>>(apiPaths.documents.uploadUrl, body),
+    request.post<UploadUrlResponse, ApiResponse<UploadUrlResponse>>(apiPaths.documents.createUploadUrl, body),
 
   /**
    * 列出知识库下的文档
@@ -27,7 +27,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView[]>} 文档列表
    */
   list: (datasetId: string): Promise<ApiResponse<DocumentView[]>> =>
-    request.get<DocumentView[], ApiResponse<DocumentView[]>>(apiPaths.datasets.documents(datasetId)),
+    request.get<DocumentView[], ApiResponse<DocumentView[]>>(apiPaths.datasets.listDocuments(datasetId)),
 
   /**
    * 在直传完成后登记文档
@@ -37,7 +37,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView>} 登记后的文档
    */
   register: (datasetId: string, body: RegisterDocumentRequest): Promise<ApiResponse<DocumentView>> =>
-    request.post<DocumentView, ApiResponse<DocumentView>>(apiPaths.datasets.documents(datasetId), body),
+    request.post<DocumentView, ApiResponse<DocumentView>>(apiPaths.datasets.registerDocument(datasetId), body),
 
   /**
    * 获取文档详情
@@ -54,7 +54,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView>} 更新后的文档
    */
   update: (documentId: string, body: UpdateDocumentRequest): Promise<ApiResponse<DocumentView>> =>
-    request.put<DocumentView, ApiResponse<DocumentView>>(apiPaths.documents.detail(documentId), body),
+    request.put<DocumentView, ApiResponse<DocumentView>>(apiPaths.documents.update(documentId), body),
 
   /**
    * 删除文档及其存储对象
@@ -62,7 +62,7 @@ const documentService = {
    * @returns {ApiResponse<null>} null
    */
   delete: (documentId: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.documents.detail(documentId)),
+    request.delete<null, ApiResponse<null>>(apiPaths.documents.delete(documentId)),
 
   /**
    * 批量查询文档解析进度

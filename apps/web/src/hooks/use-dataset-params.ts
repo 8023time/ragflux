@@ -24,10 +24,10 @@ export function useDatasetUrlParams() {
     (datasetId?: string, replace = false) => {
       const search = getCurrentParams().toString();
       if (!datasetId) {
-        navigate(routePaths.datasets, { replace });
+        navigate(routePaths.Datasets, { replace });
         return;
       }
-      navigate(`${routePaths.dataset(datasetId)}${search ? `?${search}` : ''}`, { replace });
+      navigate(`${routePaths.Dataset(datasetId)}${search ? `?${search}` : ''}`, { replace });
     },
     [navigate, getCurrentParams],
   );

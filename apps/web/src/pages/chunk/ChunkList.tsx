@@ -2,6 +2,7 @@ import type { ChunkView } from '@ragflux/shared/chunk';
 import { schemaResolver, useForm } from '@mantine/form';
 import { Badge, Box, Button, Group, Paper, ScrollArea, Stack, Switch, Text, Textarea } from '@mantine/core';
 import { useState } from 'react';
+import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
 import { Loading } from '@/components/loading';
 import { useGetChunkParams } from '@/hooks/use-chunk-params';
 import { useFetchChunkList, useUpdateChunk } from '@/hooks/use-chunk-request';
@@ -77,14 +78,8 @@ export function ChunkList() {
   return (
     <ScrollArea flex={1} px="xl" pb="xl">
       <Stack gap="sm">
-        {loading ? <Loading className="py-20" /> : null}
-        {!loading && items.length === 0 ? (
-          <Paper withBorder py="xl" ta="center">
-            <Text c="dimmed" size="sm">
-              暂无分块
-            </Text>
-          </Paper>
-        ) : null}
+        {loading && <Loading className="py-20" />}
+        {!loading && items.length === 0 && <RagFluxEmptyState className="py-16" description="暂无分块" />}
         {items.map((chunk) => {
           const structured = chunk.elementType !== 'text';
           const open = structured || expanded.has(chunk.id);
@@ -98,21 +93,21 @@ export function ChunkList() {
                   <Text size="xs" c="dimmed">
                     约 {chunk.tokenNum} tokens
                   </Text>
-                  {chunk.elementType !== 'text' ? (
+                  {chunk.elementType !== 'text' && (
                     <Text size="xs" c="dimmed">
                       {TYPE_LABEL[chunk.elementType] ?? chunk.elementType}
                     </Text>
-                  ) : null}
-                  {chunk.pageNumber > 0 ? (
+                  )}
+                  {chunk.pageNumber > 0 && (
                     <Text size="xs" c="dimmed">
                       第 {chunk.pageNumber} 页
                     </Text>
-                  ) : null}
-                  {!chunk.enabled ? (
+                  )}
+                  {!chunk.enabled && (
                     <Text size="xs" c="dimmed">
                       不参与检索
                     </Text>
-                  ) : null}
+                  )}
                 </Group>
                 <Button variant="subtle" size="xs" color="gray" onClick={() => startEdit(chunk)}>
                   编辑

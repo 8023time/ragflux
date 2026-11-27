@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { ReactNode } from 'react';
 import { useGetChatSearchParams } from '@/hooks/use-chat-params';
 
-/** 侧边栏里的会话。isNew 只存在于前端，表示这条还没写入数据库。 */
+/** 侧边栏里的会话。isNew 只存在于前端，编号只用于展示，还没写入数据库。 */
 export type SidebarSession = SessionView & {
   isNew?: boolean;
 };
@@ -16,7 +16,10 @@ interface ChatSessionState {
   setHasEmptySession: (value: boolean) => void;
   newSessions: SidebarSession[];
   addNewSession: (session: SidebarSession) => void;
+  renameNewSession: (id: string, title: string) => void;
   removeNewSession: (id: string) => void;
+  replaceNewSession: (id: string, session: SidebarSession) => void;
+  dropPersistedNewSessions: (ids: string[]) => void;
 }
 
 const ChatSessionContext = createContext<ChatSessionState | null>(null);
@@ -36,13 +39,28 @@ export function ChatSessionProvider({ children }: { children: ReactNode }) {
     setNewSessions((current) => [session, ...current.filter((item) => item.id !== session.id)]);
   }, []);
 
+  const renameNewSession = useCallback((id: string, title: string) => {
+    setNewSessions((current) => current.map((item) => (item.id === id ? { ...item, title } : item)));
+  }, []);
+
   const removeNewSession = useCallback((id: string) => {
     setNewSessions((current) => current.filter((item) => item.id !== id));
   }, []);
 
+  const replaceNewSession = useCallback((id: string, session: SidebarSession) => {
+    setNewSessions((current) => current.map((item) => (item.id === id ? session : item)));
+  }, []);
+
+  const dropPersistedNewSessions = useCallback((ids: string[]) => {
+    const persisted = new Set(ids);
+    setNewSessions((current) => {
+      const next = current.filter((item) => !persisted.has(item.id));
+      return next.length === current.length ? current : next;
+    });
+  }, []);
+
   if (sessionId !== namedSessionId) {
     setNamedSessionId(sessionId);
-    setSessionName('');
   }
 
   const value = useMemo(
@@ -54,9 +72,22 @@ export function ChatSessionProvider({ children }: { children: ReactNode }) {
       setHasEmptySession,
       newSessions,
       addNewSession,
+      renameNewSession,
       removeNewSession,
+      replaceNewSession,
+      dropPersistedNewSessions,
     }),
-    [addNewSession, hasEmptySession, newSessions, removeNewSession, sessionId, sessionName],
+    [
+      addNewSession,
+      dropPersistedNewSessions,
+      hasEmptySession,
+      newSessions,
+      removeNewSession,
+      renameNewSession,
+      replaceNewSession,
+      sessionId,
+      sessionName,
+    ],
   );
 
   return <ChatSessionContext.Provider value={value}>{children}</ChatSessionContext.Provider>;

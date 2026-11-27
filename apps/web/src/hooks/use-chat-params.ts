@@ -45,19 +45,12 @@ export function useChatUrlParams() {
     [write],
   );
 
-  const setSessionId = useCallback(
-    (sessionId?: string, replace = false) => {
+  /** 会话编号和「是否新建」一次写完，避免两次跳转中间态把进行中的回答清掉。 */
+  const setSession = useCallback(
+    (sessionId?: string, isNew = false, replace = false) => {
       write((params) => {
         if (!sessionId) params.delete(ChatSearchParams.SessionId);
         else params.set(ChatSearchParams.SessionId, sessionId);
-      }, replace);
-    },
-    [write],
-  );
-
-  const setIsNew = useCallback(
-    (isNew: boolean, replace = false) => {
-      write((params) => {
         if (isNew) params.set(ChatSearchParams.IsNew, 'true');
         else params.delete(ChatSearchParams.IsNew);
       }, replace);
@@ -65,5 +58,5 @@ export function useChatUrlParams() {
     [write],
   );
 
-  return { setDatasetId, setDataset, setSessionId, setIsNew };
+  return { setDatasetId, setDataset, setSession };
 }

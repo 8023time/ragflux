@@ -17,7 +17,6 @@ type ThemeProviderState = {
 
 const ThemeContext = createContext<ThemeProviderState>({ theme: ThemeEnum.Light, setTheme: () => {} });
 
-// 直接使用 Mantine 原生主色，不再自定义色板；语义化颜色在 global.css 中统一映射到原生变量。
 const mantineTheme = createTheme({
   primaryColor: 'blue',
   primaryShade: { light: 6, dark: 8 },
