@@ -55,7 +55,7 @@ export class DatasetsRepository {
 
   /**
    * 创建知识库记录
-   * @param {{ userId: string, name: string, description: string, chunkStrategy?: string, embedModel?: string, visionModel?: string }} data 知识库数据
+   * @param {{ userId: string, name: string, description: string, chunkStrategy?: string, embedModelId?: string | null, embedModel?: string, visionModelId?: string, visionModel?: string }} data 知识库数据
    * @returns {public_Dataset} 新建的知识库记录
    */
   create(data: {
@@ -63,7 +63,9 @@ export class DatasetsRepository {
     name: string;
     description: string;
     chunkStrategy?: string;
+    embedModelId?: string | null;
     embedModel?: string;
+    visionModelId?: string;
     visionModel?: string;
   }) {
     return this.databaseService.client.orm.public.Dataset.create({
@@ -72,7 +74,9 @@ export class DatasetsRepository {
       name: data.name,
       description: data.description,
       ...(data.chunkStrategy !== undefined ? { chunkStrategy: data.chunkStrategy } : {}),
+      ...(data.embedModelId !== undefined ? { embedModelId: data.embedModelId } : {}),
       ...(data.embedModel !== undefined ? { embedModel: data.embedModel } : {}),
+      ...(data.visionModelId !== undefined ? { visionModelId: data.visionModelId } : {}),
       ...(data.visionModel !== undefined ? { visionModel: data.visionModel } : {}),
     });
   }

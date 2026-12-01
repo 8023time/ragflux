@@ -57,7 +57,7 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
     }
 
     async function persistDataset() {
-      const models: UpdateDatasetRequest = {
+      const models: Pick<UpdateDatasetRequest, 'embedModelId' | 'embedModel' | 'visionModelId' | 'visionModel'> = {
         visionModelId: parsed.visionModelId,
       };
       if (!parsed.visionModelId) models.visionModel = '';
@@ -78,9 +78,9 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
         name: parsed.name,
         description: parsed.description,
         chunkStrategy: parsed.chunkStrategy,
+        ...models,
       });
       if (!created.data) return false;
-      await updateDataset({ datasetId: created.data.id, body: models });
       return true;
     }
   });

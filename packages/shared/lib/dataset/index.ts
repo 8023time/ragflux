@@ -4,11 +4,15 @@ export interface ListDatasetRequest {
   pageSize?: number;
 }
 
-/** 创建知识库。 */
+/** 创建知识库。模型编号必须属于当前用户，视觉模型编号为空字符串时表示不使用视觉模型。 */
 export interface CreateDatasetRequest {
   name: string;
   description?: string;
   chunkStrategy?: string;
+  embedModelId?: string | null;
+  embedModel?: string;
+  visionModelId?: string;
+  visionModel?: string;
 }
 
 /** 修改知识库配置。模型编号必须属于当前用户。视觉模型编号为空字符串时表示不使用视觉模型。 */

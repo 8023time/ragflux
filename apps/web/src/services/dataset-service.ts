@@ -28,7 +28,8 @@ const datasetService = {
 
   /**
    * 创建知识库
-   * @param {CreateDatasetRequest} body 名称、描述与切分策略
+   * - 模型编号必须属于当前用户
+   * @param {CreateDatasetRequest} body 名称、描述、切分策略与模型
    * @returns {ApiResponse<DatasetView>} 新建的知识库
    */
   create: (body: CreateDatasetRequest): Promise<ApiResponse<DatasetView>> =>
