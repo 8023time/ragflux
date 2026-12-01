@@ -1,4 +1,4 @@
-import { Paper, ScrollArea, Stack, Text, Title, Divider, Box } from '@mantine/core';
+import { Paper, ScrollArea, Stack, Text, Divider } from '@mantine/core';
 import { PageContainer } from '@/layout/components/PageContainer';
 import { useUserInfoStore } from '@/stores/user-info-store';
 import { HeaderCard } from '@/components/header-card';

@@ -1,4 +1,4 @@
-import { ActionIcon, Center, Group, ScrollArea, Select, Stack } from '@mantine/core';
+import { ActionIcon, Group, ScrollArea, Select, Stack } from '@mantine/core';
 import { CheckCheck, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -35,7 +35,7 @@ export function SessionSidebar() {
   const [deleting, setDeleting] = useState(false);
   const [trackedDatasetId, setTrackedDatasetId] = useState(datasetId);
   const { data: sessionResult } = useFetchSessionList();
-  const sessions = sessionResult?.data ?? [];
+  const sessions = useMemo(() => sessionResult?.data ?? [], [sessionResult?.data]);
   const persistedSessions = useMemo(
     () => sessions.filter((item) => item.status === 1 && item.datasetId === datasetId),
     [sessions, datasetId],

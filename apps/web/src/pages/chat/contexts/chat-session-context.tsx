@@ -3,7 +3,6 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { ReactNode } from 'react';
 import { useGetChatSearchParams } from '@/hooks/use-chat-params';
 
-/** 侧边栏里的会话。isNew 只存在于前端，编号只用于展示，还没写入数据库。 */
 export type SidebarSession = SessionView & {
   isNew?: boolean;
 };

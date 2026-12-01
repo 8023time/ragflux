@@ -83,10 +83,7 @@ const documentService = {
    * @param {{ skipGlobalErrorToast?: boolean }} [config] 传入时由调用方自己提示错误
    * @returns {ApiResponse<DocumentLink>} 限时预览地址
    */
-  preview: (
-    documentId: string,
-    config?: { skipGlobalErrorToast?: boolean },
-  ): Promise<ApiResponse<DocumentLink>> =>
+  preview: (documentId: string, config?: { skipGlobalErrorToast?: boolean }): Promise<ApiResponse<DocumentLink>> =>
     request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.documents.preview(documentId), config),
 
   /**

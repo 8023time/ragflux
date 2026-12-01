@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 
 /**
@@ -9,7 +9,10 @@ export function useUrlParamsWriter() {
   const [currentQueryParameters, setSearchParams] = useSearchParams();
   const currentRef = useRef(currentQueryParameters);
   const pendingRef = useRef<URLSearchParams | null>(null);
-  currentRef.current = currentQueryParameters;
+
+  useEffect(() => {
+    currentRef.current = currentQueryParameters;
+  }, [currentQueryParameters]);
 
   const write = useCallback(
     (apply: (params: URLSearchParams) => void, replace = false) => {

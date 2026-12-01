@@ -1,4 +1,10 @@
-import type { BatchUpdateChunkRequest, ChunkPage, ChunkView, ListChunkRequest, UpdateChunkRequest } from '@ragflux/shared/chunk';
+import type {
+  BatchUpdateChunkRequest,
+  ChunkPage,
+  ChunkView,
+  ListChunkRequest,
+  UpdateChunkRequest,
+} from '@ragflux/shared/chunk';
 import type { ApiResponse } from '@ragflux/shared/common';
 import { apiPaths } from '@/api/api-paths';
 import request from '@/utils/request';
