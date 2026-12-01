@@ -18,15 +18,6 @@ const envSchema = z.object({
   R2_BUCKET_NAME: z.string().min(1, '请设置 R2_BUCKET_NAME'),
   R2_PUBLIC_BASE_URL: z.string().min(1, '请设置 R2_PUBLIC_BASE_URL'),
   JWT_SECRET: z.string().min(1, '请设置 JWT_SECRET'),
-  LLM_CHAT_BASE_URL: z.string().min(1, '请设置 LLM_CHAT_BASE_URL'),
-  LLM_CHAT_API_KEY: z.string().min(1, '请设置 LLM_CHAT_API_KEY'),
-  LLM_CHAT_MODEL: z.string().min(1, '请设置 LLM_CHAT_MODEL'),
-  LLM_VISION_BASE_URL: z.string().min(1, '请设置 LLM_VISION_BASE_URL'),
-  LLM_VISION_API_KEY: z.string().min(1, '请设置 LLM_VISION_API_KEY'),
-  LLM_VISION_MODEL: z.string().min(1, '请设置 LLM_VISION_MODEL'),
-  LLM_EMBEDDING_BASE_URL: z.string().min(1, '请设置 LLM_EMBEDDING_BASE_URL'),
-  LLM_EMBEDDING_API_KEY: z.string().min(1, '请设置 LLM_EMBEDDING_API_KEY'),
-  LLM_EMBEDDING_MODEL: z.string().min(1, '请设置 LLM_EMBEDDING_MODEL'),
   RESEND_API_KEY: z.string().min(1, '请设置 RESEND_API_KEY'),
   RESEND_FROM_EMAIL: z.string().email('请设置有效的 RESEND_FROM_EMAIL'),
   REDIS_HOST: z.string().default('localhost'),
@@ -77,23 +68,6 @@ export function loadAppConfig() {
     auth: {
       secret: env.JWT_SECRET,
       expiresIn: { access: '15m' as const, refresh: '7d' as const },
-    },
-    llm: {
-      chat: {
-        baseUrl: env.LLM_CHAT_BASE_URL,
-        apiKey: env.LLM_CHAT_API_KEY,
-        model: env.LLM_CHAT_MODEL,
-      },
-      vision: {
-        baseUrl: env.LLM_VISION_BASE_URL,
-        apiKey: env.LLM_VISION_API_KEY,
-        model: env.LLM_VISION_MODEL,
-      },
-      embedding: {
-        baseUrl: env.LLM_EMBEDDING_BASE_URL,
-        apiKey: env.LLM_EMBEDDING_API_KEY,
-        model: env.LLM_EMBEDDING_MODEL,
-      },
     },
     mail: {
       resend: {

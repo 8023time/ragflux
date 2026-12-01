@@ -1,12 +1,12 @@
-import { ActionIcon, Group, ScrollArea, Select, Stack } from '@mantine/core';
+import { ActionIcon, Center, Group, ScrollArea, Select, Stack } from '@mantine/core';
 import { CheckCheck, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
+import { RagFluxEmptyState } from '@/components/RagFluxState';
 import { useDeleteSession, useFetchSessionList, useRenameSession } from '@/hooks/use-chat-request';
 import { useFetchAllDatasets } from '@/hooks/use-dataset-request';
-import { useChatSession, type SidebarSession } from '@/pages/chat/contexts/ChatSessionContext';
-import { useSidebarControl } from '@/pages/chat/contexts/SidebarControlContext';
+import { useChatSession, type SidebarSession } from '../contexts/chat-session-context';
+import { useSidebarControl } from '../contexts/sidebar-control-context';
 import { useChatUrlParams, useGetChatSearchParams } from '@/hooks/use-chat-params';
 import { generatesessionId } from '@/utils/chat';
 import { SessionItem } from './SessionItem';

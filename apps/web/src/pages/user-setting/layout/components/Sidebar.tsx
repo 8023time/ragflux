@@ -1,18 +1,19 @@
-import { Button } from '@mantine/core';
-import { Boxes, LogOut, SlidersHorizontal } from 'lucide-react';
+import { Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { Boxes, LogOut, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { useLogout } from '@/hooks/use-login-request';
-import { useUserInfoStore } from '@/stores/user-info-store';
-import { routePaths } from '@/routes';
 import { RagFluxAvatar } from '@/components/RagFluxAvatar';
 import { RagFluxSider } from '@/components/RagFluxSider';
+import { useLogout } from '@/hooks/use-login-request';
+import { routePaths } from '@/routes';
+import { useUserInfoStore } from '@/stores/user-info-store';
 
 const menuItems = [
-  { icon: <SlidersHorizontal className="size-4 shrink-0" />, label: '通用', to: routePaths.UserSettingGeneral },
-  { icon: <Boxes className="size-4 shrink-0" />, label: '模型', to: routePaths.UserSettingModels },
+  { icon: <UserRound size={16} />, label: '基本信息', to: routePaths.UserSettingProfile },
+  { icon: <Boxes size={16} />, label: '模型管理', to: routePaths.UserSettingModels },
 ];
+
 export function Sidebar() {
   const navigate = useNavigate();
   const { logout } = useLogout();
@@ -21,20 +22,47 @@ export function Sidebar() {
   const accountLabel = user?.email || user?.nickname || '当前账号';
 
   return (
-    <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-(--mantine-color-default-border) bg-(--mantine-color-body)">
-      <div className="flex items-center justify-center gap-2.5 px-2 py-3 md:justify-start md:px-4 md:py-4">
-        <RagFluxAvatar size="md" />
-        <p className="hidden min-w-0 truncate text-sm text-foreground md:block">{accountLabel}</p>
-      </div>
+    <Paper
+      component="aside"
+      withBorder
+      h="100%"
+      w={{ base: 64, md: 280 }}
+      miw={{ base: 64, md: 280 }}
+      style={{ flexShrink: 0, overflow: 'hidden' }}
+    >
+      <Stack h="100%" gap={0}>
+        <Group
+          className="justify-center md:justify-start"
+          wrap="nowrap"
+          gap="sm"
+          px={{ base: 'xs', md: 'md' }}
+          py={{ base: 'sm', md: 'md' }}
+        >
+          <RagFluxAvatar size="md" />
+          <Text visibleFrom="md" size="sm" truncate="end" style={{ minWidth: 0 }}>
+            {accountLabel}
+          </Text>
+        </Group>
 
-      <RagFluxSider menuItems={menuItems} listClassName="md:gap-1 md:px-3" />
+        <RagFluxSider menuItems={menuItems} listClassName="md:gap-3 md:px-5" />
 
-      <div className="mt-auto p-2 md:p-4">
-        <Button variant="default" color="gray" fullWidth aria-label="退出登录" onClick={() => setLogoutOpen(true)}>
-          <LogOut className="size-4 shrink-0" />
-          <span className="hidden md:inline">退出登录</span>
-        </Button>
-      </div>
+        <Box px={{ base: 'xs', md: 'md' }} py={{ base: 'xs', md: 'md' }}>
+          <Button
+            variant="default"
+            color="gray"
+            fullWidth
+            aria-label="退出登录"
+            leftSection={<LogOut size={16} />}
+            justify="center"
+            classNames={{ section: 'max-md:me-0' }}
+            onClick={() => setLogoutOpen(true)}
+          >
+            <Text visibleFrom="md" component="span" size="sm">
+              退出登录
+            </Text>
+          </Button>
+        </Box>
+      </Stack>
 
       <ConfirmModal
         open={logoutOpen}
@@ -51,6 +79,6 @@ export function Sidebar() {
           );
         }}
       />
-    </aside>
+    </Paper>
   );
 }

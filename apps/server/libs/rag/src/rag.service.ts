@@ -12,7 +12,7 @@ import { RedisService } from '@libs/shared/redis';
 import { StorageService } from '@libs/shared/storage';
 import { runQaPipeline, type QaInput } from './generation/qa-pipeline.js';
 import { runDocumentPipeline } from './ingestion/document-pipeline.js';
-import { retrieveChunks } from './retrieval/retrieve.js';
+import { retrieveWeighted } from './retrieval/retrieve.js';
 
 @Injectable()
 export class RagService {
@@ -43,15 +43,22 @@ export class RagService {
     );
   }
 
-  /** 检索测试和问答共用的召回。
+  /** 检索测试召回。问答流水线单独做混合召回，不经过这里。
    * @param datasetId 知识库编号
    * @param endpoint 嵌入模型地址
    * @param query 查询文本
    * @param topK 返回条数
+   * @param vectorWeight 向量分数权重
    * @returns 按相关度排序的命中
    */
-  retrieve(datasetId: string, endpoint: ModelEndpoint, query: string, topK: number): Promise<RetrievalHit[]> {
-    return retrieveChunks(this.vectorStore, this.embedding, datasetId, endpoint, query, topK);
+  retrieve(
+    datasetId: string,
+    endpoint: ModelEndpoint,
+    query: string,
+    topK: number,
+    vectorWeight = 1,
+  ): Promise<RetrievalHit[]> {
+    return retrieveWeighted(this.vectorStore, this.embedding, datasetId, endpoint, query, topK, vectorWeight);
   }
 
   /** 执行问答流水线。onDelta 在生成过程中收到增量文本。

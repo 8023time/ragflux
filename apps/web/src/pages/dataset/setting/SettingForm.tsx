@@ -3,9 +3,8 @@ import { schemaResolver, useForm } from '@mantine/form';
 import { Button, Group, Paper, Select, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { useState, type ReactNode } from 'react';
 import { InfoPopover } from '@/components/InfoPopover';
-import message from '@/components/ui/message';
 import { useUpdateDataset } from '@/hooks/use-dataset-request';
-import { useFetchDefaultModels, useFetchEmbedModels, useFetchVisionModels } from '@/hooks/use-model-request';
+import { useFetchEmbedModels, useFetchVisionModels } from '@/hooks/use-model-request';
 import { CHUNK_STRATEGIES } from '@/utils/format';
 import { settingFormSchema, type SettingFormValues } from './schemas';
 
@@ -49,19 +48,17 @@ export function SettingForm({ dataset }: { dataset: DatasetDetail }) {
   const { updateDataset } = useUpdateDataset();
   const { data: embedResult } = useFetchEmbedModels();
   const { data: visionResult } = useFetchVisionModels();
-  const { data: defaultResult } = useFetchDefaultModels();
-  const embedModels = embedResult?.data ?? [];
-  const visionModels = visionResult?.data ?? [];
-  const defaultModels = defaultResult?.data ?? null;
-  const embedLocked = Boolean(dataset.embedModelId || dataset.embedModel);
+  const embedModels = embedResult?.data?.items ?? [];
+  const visionModels = visionResult?.data?.items ?? [];
+  const embedLocked = Boolean(dataset.embedModelId);
   const strategy = strategyDetail(dataset.chunkStrategy);
   const form = useForm<SettingFormValues>({
     mode: 'controlled',
     initialValues: {
       name: dataset.name,
       description: dataset.description,
-      embedModelId: dataset.embedModelId,
-      visionModelId: dataset.visionModelId ? dataset.visionModelId : dataset.visionModel ? null : '',
+      embedModelId: dataset.embedModelId ?? '',
+      visionModelId: dataset.visionModelId || '',
     },
     validate: schemaResolver(settingFormSchema, { sync: true }),
   });
@@ -78,37 +75,17 @@ export function SettingForm({ dataset }: { dataset: DatasetDetail }) {
   });
 
   async function persist(parsed: SettingFormValues) {
-    const defaultVisionModel =
-      defaultModels?.vision.modelId || (dataset.visionModelId === '' ? dataset.visionModel : '');
-    const vision =
-      parsed.visionModelId == null
-        ? defaultVisionModel
-          ? { visionModelId: '', visionModel: defaultVisionModel }
-          : null
-        : { visionModelId: parsed.visionModelId };
-    if (!vision) {
-      message.error('默认视觉模型不可用');
-      return;
-    }
-
-    const embed: UpdateDatasetRequest = {};
-    if (!embedLocked) {
-      if (parsed.embedModelId != null) {
-        embed.embedModelId = parsed.embedModelId;
-      } else if (defaultModels) {
-        embed.embedModelId = null;
-        embed.embedModel = defaultModels.embed.modelId;
-      }
-    }
+    const body: UpdateDatasetRequest = {
+      name: parsed.name,
+      description: parsed.description,
+      visionModelId: parsed.visionModelId,
+    };
+    if (!parsed.visionModelId) body.visionModel = '';
+    if (!embedLocked) body.embedModelId = parsed.embedModelId;
 
     await updateDataset({
       datasetId: dataset.id,
-      body: {
-        name: parsed.name,
-        description: parsed.description,
-        ...vision,
-        ...embed,
-      },
+      body,
     });
   }
 
@@ -148,26 +125,21 @@ export function SettingForm({ dataset }: { dataset: DatasetDetail }) {
           <SettingRow
             label="嵌入模型"
             hint={embedLocked ? '创建后不可更换' : '绑定后不可更换'}
-            info="默认使用服务端模型；自定义模型可在用户设置中添加。知识库创建后，已绑定的嵌入模型不可更换。"
+            info="使用在用户设置中登记的外部嵌入模型。知识库绑定后不可更换。"
           >
             {embedLocked ? (
-              <Text size="sm">{dataset.embedModel || '默认模型'}</Text>
+              <Text size="sm">{dataset.embedModel || '已绑定'}</Text>
             ) : (
               <Select
                 aria-label="嵌入模型"
                 allowDeselect={false}
-                data={[
-                  {
-                    value: 'default',
-                    label: defaultModels?.embed.modelId ? `默认 · ${defaultModels.embed.modelId}` : '默认模型',
-                  },
-                  ...embedModels.map((model) => ({ value: String(model.id), label: model.name })),
-                ]}
-                value={form.values.embedModelId == null ? 'default' : String(form.values.embedModelId)}
+                placeholder="请选择嵌入模型"
+                data={embedModels.map((model) => ({ value: String(model.id), label: model.name }))}
+                value={form.values.embedModelId || null}
                 error={form.errors.embedModelId}
                 onChange={(value) => {
                   if (value == null) return;
-                  form.setFieldValue('embedModelId', value === 'default' ? null : value);
+                  form.setFieldValue('embedModelId', value);
                 }}
               />
             )}
@@ -175,30 +147,20 @@ export function SettingForm({ dataset }: { dataset: DatasetDetail }) {
           <SettingRow
             label="视觉模型"
             hint="可随时更换"
-            info="仅用于识别图片内容，可随时更换。默认使用服务端模型；自定义模型可在用户设置中添加。"
+            info="仅用于识别图片内容，可随时更换。请选择已登记的外部视觉模型，或选择不使用。"
           >
             <Select
               aria-label="视觉模型"
               allowDeselect={false}
               data={[
-                {
-                  value: 'default',
-                  label: defaultModels?.vision.modelId ? `默认 · ${defaultModels.vision.modelId}` : '默认模型',
-                },
                 { value: '0', label: '不使用' },
                 ...visionModels.map((model) => ({ value: String(model.id), label: model.name })),
               ]}
-              value={
-                form.values.visionModelId == null
-                  ? 'default'
-                  : form.values.visionModelId === ''
-                    ? '0'
-                    : form.values.visionModelId
-              }
+              value={form.values.visionModelId ? form.values.visionModelId : '0'}
               error={form.errors.visionModelId}
               onChange={(value) => {
                 if (value == null) return;
-                form.setFieldValue('visionModelId', value === 'default' ? null : value === '0' ? '' : value);
+                form.setFieldValue('visionModelId', value === '0' ? '' : value);
               }}
             />
           </SettingRow>

@@ -80,10 +80,14 @@ const documentService = {
   /**
    * 获取文档预览链接
    * @param {string} documentId 文档编号
+   * @param {{ skipGlobalErrorToast?: boolean }} [config] 传入时由调用方自己提示错误
    * @returns {ApiResponse<DocumentLink>} 限时预览地址
    */
-  preview: (documentId: string): Promise<ApiResponse<DocumentLink>> =>
-    request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.documents.preview(documentId)),
+  preview: (
+    documentId: string,
+    config?: { skipGlobalErrorToast?: boolean },
+  ): Promise<ApiResponse<DocumentLink>> =>
+    request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.documents.preview(documentId), config),
 
   /**
    * 获取文档下载链接

@@ -4,7 +4,7 @@ import { ThemeButton } from '@/components/ThemeButton';
 import { appConfig } from '@/configs/global-info';
 import { routePaths } from '@/routes';
 
-export default function LoginHeader() {
+export function LoginHeader() {
   return (
     <Group justify="space-between" px="xl" h={64} pos="absolute" top={0} left={0} right={0}>
       <Anchor

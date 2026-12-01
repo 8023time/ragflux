@@ -31,11 +31,11 @@ model Dataset {
   @@map("t_dataset")
 }
 
-// 模型表 - 存储用户自定义的嵌入模型和视觉模型，用 kind 区分用途
+// 模型表 - 存储用户登记的外部对话、嵌入和视觉模型，用 kind 区分用途
 model UserModel {
   id        String            @id // 模型ID，UUID v7 去掉连字符
   userId    String            @map("user_id") // 所属用户ID
-  kind      String // 模型用途，embed 为嵌入模型，vision 为视觉模型
+  kind      String // 模型用途，chat 为对话模型，embed 为嵌入模型，vision 为视觉模型
   name      String // 模型名称
   modelId   String            @map("model_id") // 模型标识
   apiUrl    String            @map("api_url") // 模型API地址

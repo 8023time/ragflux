@@ -37,7 +37,7 @@ type DocumentRow = {
   parseVersion: number;
   enabled: boolean;
   lastError: string | null;
-  createdAt: string;
+  updatedAt: string;
 };
 
 @Injectable()
@@ -310,7 +310,7 @@ function toView(
     progress: number;
     enabled: boolean;
     lastError: string | null;
-    createdAt: string;
+    updatedAt: string;
   },
   chunkCount: number,
 ): DocumentView {
@@ -323,7 +323,7 @@ function toView(
     progress: row.progress,
     enabled: row.enabled,
     lastError: row.lastError,
-    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
     chunkCount,
   };
 }

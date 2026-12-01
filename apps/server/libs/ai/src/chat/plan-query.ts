@@ -3,6 +3,7 @@
  * 没有历史时，打招呼直接回复；其余问题用原文检索，避免无意义的路由请求。
  */
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
+import type { ModelEndpoint } from '../ai.type.js';
 import type { ChatService } from './chat.service.js';
 import { formatMemory, type ChatTurn } from '../memory/memory.js';
 
@@ -16,15 +17,21 @@ const SMALL_TALK =
   /^(?:(?:你好|您好)[呀啊哦]?|嗨|哈喽|hi|hello|hey|在吗|在不在|早上好|中午好|下午好|晚上好|谢谢|谢谢你|多谢)[!！。.~～?？\s]*$/i;
 
 /** 没有历史时，寒暄直接回复，其余问题直接检索。有历史时让模型选择直接检索、改写、拆成子问题，或反问澄清。
- * @param chat 对话模型
+ * @param chat 对话服务
+ * @param endpoint 用户登记的外部对话模型
  * @param question 当前问题
  * @param history 已读出的历史消息
  * @returns 查询规划
  */
-export async function planQueries(chat: ChatService, question: string, history: ChatTurn[]): Promise<QueryPlan> {
+export async function planQueries(
+  chat: ChatService,
+  endpoint: ModelEndpoint,
+  question: string,
+  history: ChatTurn[],
+): Promise<QueryPlan> {
   if (history.length === 0) {
     if (SMALL_TALK.test(question.trim())) {
-      const reply = await chat.complete(chat.chatEndpoint(), [
+      const reply = await chat.complete(endpoint, [
         new SystemMessage(
           '你是知识库问答助手。用户只是在打招呼，不需要检索知识库。用一两句中文回应，并请对方提出具体问题。',
         ),
@@ -34,7 +41,7 @@ export async function planQueries(chat: ChatService, question: string, history: 
     }
     return { kind: 'queries', queries: [question] };
   }
-  const raw = await chat.complete(chat.chatEndpoint(), [
+  const raw = await chat.complete(endpoint, [
     new SystemMessage(
       '你是检索路由器。只输出 JSON：{"route":"direct"|"rewrite"|"decompose"|"clarify","queries":["..."],"question":"..."}。direct 表示当前问题可以独立检索；rewrite 表示要结合历史改写成一个问题；decompose 表示拆成最多 4 个子问题；clarify 表示追问信息不足，需要反问用户澄清。',
     ),
@@ -45,16 +52,17 @@ export async function planQueries(chat: ChatService, question: string, history: 
     return { kind: 'queries', queries: [question] };
   }
   if (planned.route === 'rewrite') {
-    return { kind: 'queries', queries: [await rewriteQuery(chat, question, history, planned.queries)] };
+    return { kind: 'queries', queries: [await rewriteQuery(chat, endpoint, question, history, planned.queries)] };
   }
   if (planned.route === 'decompose') {
-    return { kind: 'queries', queries: await decomposeQuery(chat, question, planned.queries) };
+    return { kind: 'queries', queries: await decomposeQuery(chat, endpoint, question, planned.queries) };
   }
   return { kind: 'clarify', question: planned.question.trim() || '你能再具体一点吗？' };
 }
 
 /** 把当前问题改写成一句可以独立检索的话。路由已经给出改写结果时直接使用。
- * @param chat 对话模型
+ * @param chat 对话服务
+ * @param endpoint 用户登记的外部对话模型
  * @param question 当前问题
  * @param history 已读出的历史消息
  * @param queries 路由返回的候选问题
@@ -62,6 +70,7 @@ export async function planQueries(chat: ChatService, question: string, history: 
  */
 async function rewriteQuery(
   chat: ChatService,
+  endpoint: ModelEndpoint,
   question: string,
   history: ChatTurn[],
   queries: string[],
@@ -70,7 +79,7 @@ async function rewriteQuery(
   if (ready) {
     return ready.trim();
   }
-  const text = await chat.complete(chat.chatEndpoint(), [
+  const text = await chat.complete(endpoint, [
     new SystemMessage('结合历史把当前问题改写成一句可以独立检索的话。只输出这句问题。'),
     new HumanMessage(`历史：\n${formatMemory(history)}\n\n当前问题：${question}`),
   ]);
@@ -78,12 +87,18 @@ async function rewriteQuery(
 }
 
 /** 把问题拆成最多 4 个可以分别检索的子问题。路由已经给出子问题时直接使用。
- * @param chat 对话模型
+ * @param chat 对话服务
+ * @param endpoint 用户登记的外部对话模型
  * @param question 当前问题
  * @param queries 路由返回的候选子问题
  * @returns 子问题列表
  */
-async function decomposeQuery(chat: ChatService, question: string, queries: string[]): Promise<string[]> {
+async function decomposeQuery(
+  chat: ChatService,
+  endpoint: ModelEndpoint,
+  question: string,
+  queries: string[],
+): Promise<string[]> {
   const ready = queries
     .map((query) => query.trim())
     .filter(Boolean)
@@ -91,7 +106,7 @@ async function decomposeQuery(chat: ChatService, question: string, queries: stri
   if (ready.length > 0) {
     return ready;
   }
-  const text = await chat.complete(chat.chatEndpoint(), [
+  const text = await chat.complete(endpoint, [
     new SystemMessage('把问题拆成最多 4 个可以分别检索的子问题。每行一个，不要编号。'),
     new HumanMessage(question),
   ]);

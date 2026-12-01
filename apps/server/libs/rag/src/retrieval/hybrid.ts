@@ -29,3 +29,34 @@ export function fuseRrf<T extends { chunkId: string }>(dense: T[], sparse: T[], 
     .map(([chunkId]) => items.get(chunkId))
     .filter((item): item is T => item !== undefined);
 }
+
+/** 按向量权重混合两路分数。关键词权重是 1 减向量权重。
+ * @param dense 稠密向量召回
+ * @param sparse 关键词召回
+ * @param vectorWeight 向量分数权重，范围 0 到 1
+ * @param topK 返回条数
+ * @returns 按混合分数排序的命中
+ */
+export function fuseWeighted<T extends { chunkId: string; score: number }>(
+  dense: T[],
+  sparse: T[],
+  vectorWeight: number,
+  topK: number,
+): T[] {
+  const weight = Math.min(1, Math.max(0, vectorWeight));
+  const merged = new Map<string, T>();
+  const add = (list: T[], factor: number) => {
+    for (const item of list) {
+      const score = Math.round(item.score * factor * 10_000) / 10_000;
+      const current = merged.get(item.chunkId);
+      if (!current) {
+        merged.set(item.chunkId, { ...item, score });
+        continue;
+      }
+      current.score = Math.round((current.score + score) * 10_000) / 10_000;
+    }
+  };
+  add(dense, weight);
+  add(sparse, 1 - weight);
+  return [...merged.values()].sort((left, right) => right.score - left.score).slice(0, topK);
+}

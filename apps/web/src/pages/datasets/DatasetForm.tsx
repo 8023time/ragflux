@@ -4,17 +4,16 @@ import { Button, Select, SimpleGrid, Stack, Textarea, TextInput } from '@mantine
 import { useState } from 'react';
 import { InfoPopover } from '@/components/InfoPopover';
 import { useCreateDataset, useUpdateDataset } from '@/hooks/use-dataset-request';
-import { useFetchDefaultModels, useFetchEmbedModels, useFetchVisionModels } from '@/hooks/use-model-request';
-import message from '@/components/ui/message';
-import { datasetFormSchema, type DatasetFormValues } from '@/pages/datasets/schemas';
+import { useFetchEmbedModels, useFetchVisionModels } from '@/hooks/use-model-request';
+import { datasetFormSchema, type DatasetFormValues } from './schemas';
 import { CHUNK_STRATEGIES, strategyLabel } from '@/utils/format';
 
 const emptyDatasetForm: DatasetFormValues = {
   name: '',
   description: '',
   chunkStrategy: 'general',
-  embedModelId: null,
-  visionModelId: null,
+  embedModelId: '',
+  visionModelId: '',
 };
 
 interface DatasetFormProps {
@@ -27,10 +26,9 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
   const { updateDataset } = useUpdateDataset();
   const { data: embedResult } = useFetchEmbedModels();
   const { data: visionResult } = useFetchVisionModels();
-  const { data: defaultResult } = useFetchDefaultModels();
-  const embedModels = embedResult?.data ?? [];
-  const visionModels = visionResult?.data ?? [];
-  const defaultModels = defaultResult?.data ?? null;
+  const embedModels = embedResult?.data?.items ?? [];
+  const visionModels = visionResult?.data?.items ?? [];
+  const embedLocked = Boolean(editing?.embedModelId);
   const form = useForm({
     mode: 'controlled',
     initialValues: editing
@@ -40,8 +38,8 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
           chunkStrategy: CHUNK_STRATEGIES.some((item) => item.value === editing.chunkStrategy)
             ? (editing.chunkStrategy as DatasetFormValues['chunkStrategy'])
             : 'general',
-          embedModelId: editing.embedModelId,
-          visionModelId: editing.visionModelId ? editing.visionModelId : editing.visionModel ? null : '',
+          embedModelId: editing.embedModelId ?? '',
+          visionModelId: editing.visionModelId || '',
         }
       : emptyDatasetForm,
     validate: schemaResolver(datasetFormSchema, { sync: true }),
@@ -59,37 +57,19 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
     }
 
     async function persistDataset() {
+      const models: UpdateDatasetRequest = {
+        visionModelId: parsed.visionModelId,
+      };
+      if (!parsed.visionModelId) models.visionModel = '';
+      if (!embedLocked) models.embedModelId = parsed.embedModelId;
+
       if (editing) {
-        const defaultVisionModel =
-          defaultModels?.vision.modelId || (editing.visionModelId === '' ? editing.visionModel : '');
-        const vision =
-          parsed.visionModelId == null
-            ? defaultVisionModel
-              ? { visionModelId: '', visionModel: defaultVisionModel }
-              : null
-            : { visionModelId: parsed.visionModelId };
-        if (!vision) {
-          message.error('默认视觉模型不可用');
-          return false;
-        }
-
-        const embed: UpdateDatasetRequest = {};
-        if (!editing.embedModelId && !editing.embedModel) {
-          if (parsed.embedModelId != null) {
-            embed.embedModelId = parsed.embedModelId;
-          } else if (defaultModels) {
-            embed.embedModelId = null;
-            embed.embedModel = defaultModels.embed.modelId;
-          }
-        }
-
         await updateDataset({
           datasetId: editing.id,
           body: {
             name: parsed.name,
             description: parsed.description,
-            ...vision,
-            ...embed,
+            ...models,
           },
         });
         return true;
@@ -100,12 +80,7 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
         chunkStrategy: parsed.chunkStrategy,
       });
       if (!created.data) return false;
-      const patch: UpdateDatasetRequest = {};
-      if (parsed.embedModelId != null) patch.embedModelId = parsed.embedModelId;
-      if (parsed.visionModelId != null) patch.visionModelId = parsed.visionModelId;
-      if (Object.keys(patch).length > 0) {
-        await updateDataset({ datasetId: created.data.id, body: patch });
-      }
+      await updateDataset({ datasetId: created.data.id, body: models });
       return true;
     }
   });
@@ -132,19 +107,19 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
           {...form.getInputProps('description')}
         />
         <SimpleGrid cols={2}>
-          {editing && (editing.embedModelId || editing.embedModel) ? (
+          {embedLocked && editing ? (
             <TextInput
               label={
                 <span className="flex w-full items-center justify-between gap-2">
                   <span>嵌入模型</span>
                   <InfoPopover
                     ariaLabel="嵌入模型说明"
-                    info="默认使用服务端模型；自定义模型可在用户设置中添加。知识库创建后，已绑定的嵌入模型不可更换。"
+                    info="使用在用户设置中登记的外部嵌入模型。知识库绑定后不可更换。"
                   />
                 </span>
               }
               disabled
-              value={editing.embedModel || '默认模型'}
+              value={editing.embedModel || '已绑定'}
             />
           ) : (
             <Select
@@ -153,23 +128,18 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
                   <span>嵌入模型</span>
                   <InfoPopover
                     ariaLabel="嵌入模型说明"
-                    info="默认使用服务端模型；自定义模型可在用户设置中添加。知识库创建后，已绑定的嵌入模型不可更换。"
+                    info="请先在用户设置中登记外部嵌入模型。知识库绑定后不可更换。"
                   />
                 </span>
               }
               allowDeselect={false}
-              data={[
-                {
-                  value: 'default',
-                  label: defaultModels?.embed.modelId ? `默认 · ${defaultModels?.embed.modelId}` : '默认模型',
-                },
-                ...embedModels.map((model) => ({ value: String(model.id), label: model.name })),
-              ]}
-              value={form.values.embedModelId == null ? 'default' : String(form.values.embedModelId)}
+              placeholder="请选择嵌入模型"
+              data={embedModels.map((model) => ({ value: String(model.id), label: model.name }))}
+              value={form.values.embedModelId || null}
               error={form.errors.embedModelId}
               onChange={(value) => {
                 if (value == null) return;
-                form.setFieldValue('embedModelId', value === 'default' ? null : value);
+                form.setFieldValue('embedModelId', value);
               }}
             />
           )}
@@ -179,30 +149,20 @@ export function DatasetForm({ editing, onSaved }: DatasetFormProps) {
                 <span>视觉模型</span>
                 <InfoPopover
                   ariaLabel="视觉模型说明"
-                  info="仅用于识别图片内容，可随时更换。默认使用服务端模型；自定义模型可在用户设置中添加。"
+                  info="仅用于识别图片内容，可随时更换。请选择已登记的外部视觉模型，或选择不使用。"
                 />
               </span>
             }
             allowDeselect={false}
             data={[
-              {
-                value: 'default',
-                label: defaultModels?.vision.modelId ? `默认 · ${defaultModels?.vision.modelId}` : '默认模型',
-              },
               { value: '0', label: '不使用' },
               ...visionModels.map((model) => ({ value: String(model.id), label: model.name })),
             ]}
-            value={
-              form.values.visionModelId == null
-                ? 'default'
-                : form.values.visionModelId === ''
-                  ? '0'
-                  : form.values.visionModelId
-            }
+            value={form.values.visionModelId ? form.values.visionModelId : '0'}
             error={form.errors.visionModelId}
             onChange={(value) => {
               if (value == null) return;
-              form.setFieldValue('visionModelId', value === 'default' ? null : value === '0' ? '' : value);
+              form.setFieldValue('visionModelId', value === '0' ? '' : value);
             }}
           />
         </SimpleGrid>

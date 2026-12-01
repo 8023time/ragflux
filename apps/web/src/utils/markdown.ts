@@ -1,26 +1,78 @@
 import DOMPurify from 'dompurify';
 import katex from 'katex';
-import { marked } from 'marked';
+import { Marked, type TokenizerAndRendererExtension } from 'marked';
 import 'katex/dist/katex.min.css';
 import './markdown.css';
 
-marked.setOptions({ gfm: true, breaks: true });
+const citeButton =
+  '<button type="button" class="cite-ref text-[0.8rem] font-medium text-blue-600 underline decoration-blue-600/35 underline-offset-2 hover:decoration-blue-600 dark:text-blue-400" data-cite="$1">[$1]</button>';
 
-export function renderMarkdown(content: string): string {
-  const extracted = extractMath(content || '');
-  let html = marked.parse(extracted.markdown, { async: false }) as string;
-  for (const token of extracted.tokens) {
-    html = html.replaceAll(token.placeholder, token.html);
+function renderKatex(formula: string, displayMode: boolean) {
+  return katex.renderToString(formula.trim(), { displayMode, throwOnError: false, trust: false });
+}
+
+function findMath(src: string) {
+  for (let index = 0; index < src.length; index++) {
+    if (src[index] !== '\\') {
+      if (src[index] === '$') return index;
+      continue;
+    }
+    const next = src[index + 1];
+    if (next === '(' || next === '[') return index;
+    index += 1;
   }
+  return undefined;
+}
+
+const blockRule = /^(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])/;
+const inlineRule = /^(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$)/;
+
+function tokenizeMath(src: string, block: boolean) {
+  const match = (block ? blockRule : inlineRule).exec(src);
+  if (!match) return undefined;
+  const text = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? '').trim();
+  return { raw: match[0], text, display: block || Boolean(match[1] || match[2]) };
+}
+
+const blockMath: TokenizerAndRendererExtension = {
+  name: 'blockMath',
+  level: 'block',
+  tokenizer(src) {
+    const token = tokenizeMath(src, true);
+    if (!token) return undefined;
+    return { type: 'blockMath', ...token };
+  },
+  renderer(token) {
+    return renderKatex(String(token.text ?? ''), true);
+  },
+};
+
+const inlineMath: TokenizerAndRendererExtension = {
+  name: 'inlineMath',
+  level: 'inline',
+  start(src) {
+    return findMath(src);
+  },
+  tokenizer(src) {
+    const token = tokenizeMath(src, false);
+    if (!token) return undefined;
+    return { type: 'inlineMath', ...token };
+  },
+  renderer(token) {
+    return renderKatex(String(token.text ?? ''), Boolean(token.display));
+  },
+};
+
+const parser = new Marked({ gfm: true, breaks: true, extensions: [blockMath, inlineMath] });
+
+export function renderMarkdown(content: string) {
+  const html = parser.parse(content || '', { async: false });
   const clean = DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true, mathMl: true },
     ADD_DATA_URI_TAGS: ['img'],
   });
   return wrapMarkdownTables(clean);
 }
-
-const citeButton =
-  '<button type="button" class="cite-ref text-[0.8rem] font-medium text-blue-600 underline decoration-blue-600/35 underline-offset-2 hover:decoration-blue-600 dark:text-blue-400" data-cite="$1">[$1]</button>';
 
 export function renderAssistantMarkdown(content: string, citationNumbers: readonly number[] = []) {
   const clean = renderMarkdown(content);
@@ -31,96 +83,6 @@ export function renderAssistantMarkdown(content: string, citationNumbers: readon
     if (!valid.has(n)) return match;
     return citeButton.replaceAll('$1', String(n));
   });
-}
-
-interface MathDelimiter {
-  left: string;
-  right: string;
-  display: boolean;
-}
-
-interface RenderedMath {
-  placeholder: string;
-  html: string;
-}
-
-const mathDelimiters: MathDelimiter[] = [
-  { left: '$$', right: '$$', display: true },
-  { left: '\\[', right: '\\]', display: true },
-  { left: '\\(', right: '\\)', display: false },
-  { left: '$', right: '$', display: false },
-];
-
-function extractMath(markdown: string) {
-  const protectedCode: string[] = [];
-  const source = markdown.replace(
-    /(```[\s\S]*?```|~~~[\s\S]*?~~~|<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>|`+[^`\n]*`+)/gi,
-    (code) => {
-      const placeholder = `RAGFLUXCODETOKEN${protectedCode.length}END`;
-      protectedCode.push(code);
-      return placeholder;
-    },
-  );
-  const tokens: RenderedMath[] = [];
-  let output = '';
-  let cursor = 0;
-  while (cursor < source.length) {
-    const opening = findMathOpening(source, cursor);
-    if (!opening) {
-      output += source.slice(cursor);
-      break;
-    }
-    output += source.slice(cursor, opening.index);
-    const formulaStart = opening.index + opening.delimiter.left.length;
-    const formulaEnd = findMathEnd(source, formulaStart, opening.delimiter.right);
-    if (formulaEnd < 0) {
-      output += source.slice(opening.index);
-      break;
-    }
-    const formula = source.slice(formulaStart, formulaEnd).trim();
-    const placeholder = `RAGFLUXMATHTOKEN${tokens.length}END`;
-    tokens.push({
-      placeholder,
-      html: katex.renderToString(formula, {
-        displayMode: opening.delimiter.display,
-        throwOnError: false,
-        trust: false,
-      }),
-    });
-    output += placeholder;
-    cursor = formulaEnd + opening.delimiter.right.length;
-  }
-  for (const [index, code] of protectedCode.entries()) {
-    output = output.replaceAll(`RAGFLUXCODETOKEN${index}END`, code);
-  }
-  return { markdown: output, tokens };
-}
-
-function findMathOpening(source: string, start: number) {
-  for (let index = start; index < source.length; index++) {
-    if (isEscaped(source, index)) continue;
-    for (const delimiter of mathDelimiters) {
-      if (source.startsWith(delimiter.left, index)) return { index, delimiter };
-    }
-  }
-  return null;
-}
-
-function findMathEnd(source: string, start: number, delimiter: string) {
-  let braceDepth = 0;
-  for (let index = start; index < source.length; index++) {
-    if (braceDepth <= 0 && source.startsWith(delimiter, index)) return index;
-    if (source[index] === '\\') index++;
-    else if (source[index] === '{') braceDepth++;
-    else if (source[index] === '}') braceDepth--;
-  }
-  return -1;
-}
-
-function isEscaped(source: string, index: number) {
-  let slashes = 0;
-  for (let cursor = index - 1; cursor >= 0 && source[cursor] === '\\'; cursor--) slashes++;
-  return slashes % 2 === 1;
 }
 
 function wrapMarkdownTables(html: string) {

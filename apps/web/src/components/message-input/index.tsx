@@ -2,7 +2,7 @@ import { ActionIcon, Button, Group, Stack, Textarea } from '@mantine/core';
 import { schemaResolver, useForm } from '@mantine/form';
 import { Square } from 'lucide-react';
 import { z } from 'zod';
-import { AudioButton } from '@/components/ui/audio-button';
+import { AudioButton } from '@/components/ui/AudioButton';
 
 const messageSchema = z.object({
   content: z.string().trim().min(1),
@@ -44,10 +44,7 @@ export function MessageInput({ streaming, canSend, onSend, onStop }: MessageInpu
       px="sm"
       py="xs"
       bg="var(--mantine-color-body)"
-      style={{
-        border: '1px solid var(--mantine-color-default-border)',
-        borderRadius: 'var(--radius-xl)',
-      }}
+      style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'var(--radius-xl)' }}
       onSubmit={(event) => {
         event.preventDefault();
         submit();

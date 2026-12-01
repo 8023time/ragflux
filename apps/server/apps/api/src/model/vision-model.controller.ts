@@ -1,11 +1,12 @@
 /**
  * 当前用户的视觉模型。密钥只以提示形式返回。
  */
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { ParseIdPipe } from '@libs/shared/common';
 import { AuthGuard } from '@libs/shared/auth';
 import { CreateVisionModelDto } from './dto/create-vision-model.dto.js';
+import { ListVisionModelDto } from './dto/list-vision-model.dto.js';
 import { UpdateVisionModelDto } from './dto/update-vision-model.dto.js';
 import { ModelService } from './model.service.js';
 
@@ -14,9 +15,10 @@ import { ModelService } from './model.service.js';
 export class VisionModelController {
   constructor(private readonly modelService: ModelService) {}
 
+  /** GET /vision-models */
   @Get()
-  list(@Req() req: Request) {
-    return this.modelService.listVision(req.user.userId);
+  list(@Req() req: Request, @Query() query: ListVisionModelDto) {
+    return this.modelService.listVision(req.user.userId, query);
   }
 
   @Post()

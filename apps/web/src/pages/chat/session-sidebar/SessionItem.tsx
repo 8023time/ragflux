@@ -150,7 +150,7 @@ export function SessionItem({
               color="gray"
               size="sm"
               aria-label={`${title}的操作`}
-              className="absolute top-1/2 right-1 -translate-y-1/2 pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 data-expanded:pointer-events-auto data-expanded:opacity-100 data-expanded:bg-(--sidebar-item-hover) data-expanded:text-(--sidebar-item-hover-foreground)"
+              className="absolute top-1/2 right-1 -translate-y-1/2 pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 data-expanded:bg-(--sidebar-item-hover) data-expanded:text-(--sidebar-item-hover-foreground)"
               onClick={(event) => event.stopPropagation()}
             >
               <Ellipsis size={14} />

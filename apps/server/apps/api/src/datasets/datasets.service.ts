@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { DatasetListItem, DatasetPage, DatasetView, ListDatasetRequest } from '@ragflux/shared/dataset';
 import { ResponseService } from '@libs/shared/common';
-import { EmbeddingService, VisionService } from '@libs/ai';
 import type { CreateDatasetDto } from './dto/create-dataset.dto.js';
 import { DatasetsRepository } from './datasets.repository.js';
 
@@ -10,8 +9,6 @@ export class DatasetsService {
   constructor(
     private readonly datasetsRepository: DatasetsRepository,
     private readonly responseService: ResponseService,
-    private readonly embedding: EmbeddingService,
-    private readonly vision: VisionService,
   ) {}
 
   /**
@@ -42,7 +39,7 @@ export class DatasetsService {
 
   /**
    * 创建知识库，写入当前用户
-   * - 模型编号留空，名称写成配置里的默认模型
+   * - 不写入模型。调用方随后绑定用户登记的外部模型
    * @param {string} userId 当前用户编号
    * @param {CreateDatasetDto} body 名称、描述与切分策略
    * @returns {ApiResponse<DatasetView>} 新建的知识库
@@ -53,8 +50,6 @@ export class DatasetsService {
       name: body.name,
       description: body.description ?? '',
       chunkStrategy: body.chunkStrategy,
-      embedModel: this.embedding.embeddingEndpoint().model,
-      visionModel: this.vision.visionEndpoint().model,
     });
     return this.responseService.success<DatasetView>({ id: dataset.id });
   }

@@ -44,7 +44,10 @@ export function HeaderCard({
 }: HeaderCardProps) {
   return (
     <div
-      className={cn('relative w-full overflow-hidden rounded-xl p-5 pl-10 pr-10 select-none', className)}
+      className={cn(
+        'relative w-full overflow-hidden rounded-xl p-5 pl-10 pr-10 select-none bg-linear-to-r from-[#F0F5FF] to-[#E6F7FF]',
+        className,
+      )}
       style={{
         background: 'var(--banner-background)',
         minHeight: '130px',

@@ -1,12 +1,15 @@
 import { PageContainer } from '@/layout/components/PageContainer';
-import { useModelSettings } from '@/pages/user-setting/models/use-model-settings';
-import { ModelSettings } from '@/pages/user-setting/models/components/ModelSettings';
+import { ModelSettingsHeader } from './ModelSettingsHeader';
+import { ModelSettingsList } from './ModelSettingsList';
+import { ModelTabsProvider } from './contexts/model-tabs-context';
 
 export default function ModelSettingsPage() {
-  const state = useModelSettings();
   return (
-    <PageContainer>
-      <ModelSettings {...state} />
+    <PageContainer className="flex h-full min-h-0 flex-col">
+      <ModelTabsProvider>
+        <ModelSettingsHeader />
+        <ModelSettingsList />
+      </ModelTabsProvider>
     </PageContainer>
   );
 }

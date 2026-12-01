@@ -20,7 +20,7 @@ export class DocumentRepository {
   listByDataset(datasetId: string) {
     return this.database.client.orm.public.Document.where((row) => row.datasetId.eq(datasetId))
       .orderBy((row) => row.id.desc())
-      .select('id', 'datasetId', 'name', 'sizeBytes', 'status', 'progress', 'enabled', 'lastError', 'createdAt')
+      .select('id', 'datasetId', 'name', 'sizeBytes', 'status', 'progress', 'enabled', 'lastError', 'updatedAt')
       .all();
   }
 

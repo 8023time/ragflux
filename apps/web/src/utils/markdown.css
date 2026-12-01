@@ -1,78 +1,10 @@
 @layer components {
-  .md-body p {
-    margin: 0.4em 0;
-  }
-
-  .md-body p:first-child {
-    margin-top: 0;
-  }
-
-  .md-body p:last-child {
-    margin-bottom: 0;
-  }
-
-  .md-body h1,
-  .md-body h2,
-  .md-body h3,
-  .md-body h4 {
-    font-weight: 600;
-    line-height: 1.35;
-    margin: 0.85em 0 0.4em;
-  }
-
-  .md-body ul,
-  .md-body ol {
-    margin: 0.4em 0;
-    padding-left: 1.4rem;
-  }
-
-  .md-body ul {
+  .md-body :where(ul) {
     list-style: disc;
   }
 
-  .md-body ol {
+  .md-body :where(ol) {
     list-style: decimal;
-  }
-
-  .md-body blockquote {
-    margin: 0.5em 0;
-    border-left: 3px solid currentColor;
-    padding-left: 0.75rem;
-    opacity: 0.85;
-  }
-
-  .md-body code {
-    border-radius: 0.25rem;
-    background: var(--code-inline-bg);
-    padding: 0.1em 0.35em;
-    font-size: 0.85em;
-  }
-
-  .md-body pre {
-    margin: 0.6em 0;
-    overflow-x: auto;
-    border-radius: 0.6rem;
-    background: var(--code-background);
-    padding: 0.75rem 1rem;
-    color: var(--code-foreground);
-  }
-
-  .md-body pre code {
-    background: transparent;
-    padding: 0;
-    color: inherit;
-  }
-
-  .md-body a {
-    color: var(--md-link);
-    text-decoration: underline;
-  }
-
-  .md-body table {
-    width: max-content;
-    min-width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
   }
 
   .md-table-scroll {
@@ -81,35 +13,18 @@
     overflow-x: auto;
   }
 
-  .md-body th,
-  .md-body td {
-    border: 1px solid var(--md-table-border);
-    padding: 0.4em 0.6em;
-    vertical-align: top;
-  }
-
-  .md-body th {
-    background: var(--md-table-head);
-  }
-
-  .md-body img {
-    max-width: 100%;
-    height: auto;
-    border-radius: 0.5rem;
-  }
-
-  .md-body.is-streaming > :last-child::after,
-  .md-body.is-streaming:empty::after {
+  .is-streaming > :last-child::after,
+  .is-streaming:empty::after {
     content: '▍';
     margin-left: 2px;
-    color: #3b82f6;
+    color: var(--mantine-primary-color-filled);
     animation: cursor-blink 1s steps(2) infinite;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-body.is-streaming > :last-child::after,
-  .md-body.is-streaming:empty::after {
+  .is-streaming > :last-child::after,
+  .is-streaming:empty::after {
     animation: none;
   }
 }

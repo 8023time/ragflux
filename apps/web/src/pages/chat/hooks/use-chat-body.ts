@@ -4,8 +4,8 @@ import message from '@/components/ui/message';
 import { MessageType } from '@/constants/chat';
 import { useCreateSession, useFetchSessionMessages, useReloadSessionList } from '@/hooks/use-chat-request';
 import { useChatUrlParams, useGetChatSearchParams } from '@/hooks/use-chat-params';
-import { useChatSession } from '@/pages/chat/contexts/ChatSessionContext';
-import { useChatStream } from '@/pages/chat/hooks/use-chat-stream';
+import { useChatSession } from '../contexts/chat-session-context';
+import { useChatStream } from '../hooks/use-chat-stream';
 import { showRequestError } from '@/utils/request';
 
 interface PanelMessage {

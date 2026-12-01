@@ -1,10 +1,8 @@
-import { Table, ScrollArea } from '@mantine/core';
+import { Box, Center, Flex, ScrollArea, Table, type ScrollAreaProps, type TableProps } from '@mantine/core';
 import type { CSSProperties, ReactNode } from 'react';
 import { InfoPopover } from '@/components/InfoPopover';
-import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
-import { Loading } from '@/components/loading';
+import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
-import { cn } from '@/utils/class-name';
 
 export type RagFluxColumnAlign = 'left' | 'center' | 'right';
 
@@ -18,12 +16,52 @@ export interface RagFluxTableColumn<T> {
   render?: (record: T, index: number) => ReactNode;
 }
 
+const scrollAreaStyles = {
+  content: {
+    width: '100%',
+    minWidth: 0,
+    minHeight: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+} satisfies ScrollAreaProps['styles'];
+
+const tableStyles = {
+  th: {
+    fontWeight: 400,
+    fontSize: 14,
+    color: 'var(--table-header-color)',
+    height: 50,
+    padding: 8,
+    whiteSpace: 'nowrap',
+    verticalAlign: 'middle',
+    backgroundColor: 'var(--table-header-bg)',
+  },
+  td: {
+    fontSize: 14,
+    padding: '12px 8px',
+    borderBottom: '1px solid var(--table-border)',
+    color: 'var(--table-cell-color)',
+    height: 60,
+    verticalAlign: 'middle',
+  },
+} satisfies TableProps['styles'];
+
+function columnStyle(width: CSSProperties['width'] | undefined, align: RagFluxColumnAlign | undefined): CSSProperties {
+  return {
+    width: width ?? '',
+    textAlign: align ?? 'center',
+  };
+}
+
 export interface RagFluxTableProps<T> {
   columns: RagFluxTableColumn<T>[];
   data: T[];
   rowKey: (record: T) => string;
   loading?: boolean;
+  failed?: boolean;
   emptyText?: string;
+  failedText?: string;
   className?: string;
   pagination?: {
     total: number;
@@ -39,28 +77,25 @@ export function RagFluxTable<T>({
   data,
   rowKey,
   loading = false,
+  failed = false,
   emptyText = '暂无数据',
+  failedText = '数据加载失败',
   className,
   pagination,
 }: RagFluxTableProps<T>) {
-  const isEmpty = !loading && data.length === 0;
+  const showData = !loading && !failed && data.length > 0;
+  const preparedColumns = columns.map((column) => ({
+    key: column.key,
+    title: column.title,
+    tip: column.tip,
+    render: column.render,
+    headerStyle: columnStyle(column.width, column.align),
+    cellStyle: columnStyle(column.width, column.cellAlign),
+  }));
 
   return (
-    <div className={cn('flex min-h-0 w-full flex-1 flex-col', className)}>
-      <ScrollArea
-        flex={1}
-        mih={0}
-        scrollbars="y"
-        offsetScrollbars="y"
-        styles={{
-          content: {
-            width: '100%',
-            minHeight: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-          },
-        }}
-      >
+    <Flex direction="column" flex={1} mih={0} w="100%" className={className}>
+      <ScrollArea flex={1} mih={0} scrollbars="y" offsetScrollbars="y" styles={scrollAreaStyles}>
         <Table
           stickyHeader
           withRowBorders={false}
@@ -68,31 +103,12 @@ export function RagFluxTable<T>({
           verticalSpacing={0}
           highlightOnHover
           className="shrink-0"
-          styles={{
-            th: {
-              fontWeight: 400,
-              fontSize: 14,
-              color: 'var(--table-header-color)',
-              height: 50,
-              padding: 8,
-              whiteSpace: 'nowrap',
-              verticalAlign: 'middle',
-              backgroundColor: 'var(--table-header-bg)',
-            },
-            td: {
-              fontSize: 14,
-              padding: '12px 8px',
-              borderBottom: '1px solid var(--table-border)',
-              color: 'var(--table-cell-color)',
-              height: 60,
-              verticalAlign: 'middle',
-            },
-          }}
+          styles={tableStyles}
         >
           <Table.Thead bg="var(--table-header-bg)">
             <Table.Tr>
-              {columns.map((column) => (
-                <Table.Th key={column.key} style={{ width: column.width ?? '', textAlign: column.align ?? 'center' }}>
+              {preparedColumns.map((column) => (
+                <Table.Th key={column.key} style={column.headerStyle}>
                   {column.tip ? (
                     <span className="inline-flex items-center justify-center gap-1">
                       {column.title}
@@ -106,20 +122,17 @@ export function RagFluxTable<T>({
             </Table.Tr>
           </Table.Thead>
 
-          {data.length > 0 && (
+          {showData && (
             <Table.Tbody>
               {data.map((record, index) => (
                 <Table.Tr key={rowKey(record)}>
-                  {columns.map((column) => {
+                  {preparedColumns.map((column) => {
                     const raw = record[column.key as keyof T];
                     return (
                       <Table.Td
                         key={column.key}
                         title={column.render ? undefined : String(raw ?? '')}
-                        style={{
-                          width: column.width ?? '',
-                          textAlign: column.cellAlign ?? 'center',
-                        }}
+                        style={column.cellStyle}
                       >
                         {column.render ? column.render(record, index) : String(raw ?? '-')}
                       </Table.Td>
@@ -131,21 +144,21 @@ export function RagFluxTable<T>({
           )}
         </Table>
 
-        {loading && data.length === 0 && (
-          <div className="flex min-h-0 flex-1 items-center justify-center">
-            <Loading className="min-h-40 w-full" />
-          </div>
-        )}
-
-        {isEmpty && (
-          <div className="flex min-h-0 flex-1 items-center justify-center">
-            <RagFluxEmptyState description={emptyText} />
-          </div>
+        {!showData && (
+          <Center flex={1} mih={0} w="100%">
+            {loading ? (
+              <RagFluxLoadingState />
+            ) : failed ? (
+              <RagFluxFailedState description={failedText} />
+            ) : (
+              <RagFluxEmptyState description={emptyText} />
+            )}
+          </Center>
         )}
       </ScrollArea>
 
-      {pagination && pagination.total > 0 && (
-        <div className="flex shrink-0 justify-end pr-2.5 pt-3">
+      {showData && pagination && (
+        <Box component="footer" className="flex shrink-0 justify-end pr-2.5 pt-3">
           <TablePagination
             total={pagination.total}
             page={pagination.page}
@@ -153,8 +166,8 @@ export function RagFluxTable<T>({
             onPageChange={pagination.onPageChange}
             onPageSizeChange={pagination.onPageSizeChange}
           />
-        </div>
+        </Box>
       )}
-    </div>
+    </Flex>
   );
 }

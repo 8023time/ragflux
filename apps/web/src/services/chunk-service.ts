@@ -1,16 +1,25 @@
-import type { ChunkView, UpdateChunkRequest } from '@ragflux/shared/chunk';
+import type { BatchUpdateChunkRequest, ChunkPage, ChunkView, ListChunkRequest, UpdateChunkRequest } from '@ragflux/shared/chunk';
 import type { ApiResponse } from '@ragflux/shared/common';
 import { apiPaths } from '@/api/api-paths';
 import request from '@/utils/request';
 
 const chunkService = {
   /**
-   * 列出文档的全部分块
+   * 分页查询文档的分块
    * @param {string} documentId 文档编号
-   * @returns {ApiResponse<ChunkView[]>} 分块列表
+   * @param {ListChunkRequest} query 页码与每页数量
+   * @returns {ApiResponse<ChunkPage>} 当前页分块与总数
    */
-  list: (documentId: string): Promise<ApiResponse<ChunkView[]>> =>
-    request.get<ChunkView[], ApiResponse<ChunkView[]>>(apiPaths.chunks.list(documentId)),
+  list: (documentId: string, query: ListChunkRequest = {}): Promise<ApiResponse<ChunkPage>> =>
+    request.get<ChunkPage, ApiResponse<ChunkPage>>(apiPaths.chunks.list(documentId), { params: query }),
+
+  /**
+   * 批量启用或禁用分块
+   * @param {BatchUpdateChunkRequest} body 分块编号与启用状态
+   * @returns {ApiResponse<null>} null
+   */
+  batchUpdate: (body: BatchUpdateChunkRequest): Promise<ApiResponse<null>> =>
+    request.put<null, ApiResponse<null>>(apiPaths.chunks.batchUpdate, body),
 
   /**
    * 修改分块内容或启用状态

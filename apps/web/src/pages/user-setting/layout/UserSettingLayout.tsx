@@ -1,12 +1,15 @@
+import { Flex } from '@mantine/core';
 import { Outlet } from 'react-router';
 import { Sidebar } from './components/Sidebar';
 
 function UserSettingLayout() {
   return (
-    <section className="grid h-full min-h-0 min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-3 md:grid-cols-[280px_minmax(0,1fr)]">
+    <Flex direction="row" h="100%" mih={0} miw={0} gap={{ base: 'sm', md: 'md' }} wrap="nowrap">
       <Sidebar />
-      <Outlet />
-    </section>
+      <Flex direction="column" flex={1} h="100%" mih={0} miw={0}>
+        <Outlet />
+      </Flex>
+    </Flex>
   );
 }
 

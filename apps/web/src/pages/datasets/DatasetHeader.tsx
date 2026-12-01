@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Button, Group, Text, Title } from '@mantine/core';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
-import { DatasetEditor } from '@/pages/datasets/DatasetEditor';
+import { DatasetEditor } from './DatasetEditor';
+import { useDatasetsList } from './hooks/use-datasetsList';
 
-export function DatasetHeader({ onCreated }: { onCreated: () => void }) {
+export function DatasetHeader() {
   const [editorOpen, setEditorOpen] = useState(false);
+  const { setPage } = useDatasetsList();
 
   return (
     <>
@@ -19,13 +21,14 @@ export function DatasetHeader({ onCreated }: { onCreated: () => void }) {
           新建知识库
         </Button>
       </Group>
+
       {editorOpen && (
         <DatasetEditor
           editing={null}
           onClose={() => setEditorOpen(false)}
           onSaved={() => {
             setEditorOpen(false);
-            onCreated();
+            setPage(1);
           }}
         />
       )}

@@ -1,6 +1,6 @@
 import { Stack } from '@mantine/core';
-import { ChatBody } from '@/pages/chat/chat-box/ChatBody';
-import { ChatHeader } from '@/pages/chat/chat-box/ChatHeader';
+import { ChatBody } from './ChatBody';
+import { ChatHeader } from './ChatHeader';
 
 export function ChatBox() {
   return (

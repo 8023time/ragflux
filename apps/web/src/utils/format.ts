@@ -10,15 +10,6 @@ export function nameInitial(value: string) {
   return (text.slice(0, 1) || '?').toUpperCase();
 }
 
-export function fileExtension(name: string) {
-  const base = name.trim().split(/[/\\]/).pop() ?? '';
-  const index = base.lastIndexOf('.');
-  if (index <= 0) return '';
-  return base.slice(index + 1).toLowerCase();
-}
-
-export const ACCEPT_FILES = '.txt,.csv,.md,.markdown,.pdf,.docx,.xlsx,.jpg,.jpeg,.png,.webp,.gif,.bmp';
-
 export const CHUNK_STRATEGIES = [
   {
     value: 'general',

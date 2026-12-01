@@ -8,7 +8,7 @@ import {
   useRouteError,
   type RouteObject,
 } from 'react-router';
-import { Loading } from '@/components/loading';
+import { RagFluxLoadingState } from '@/components/RagFluxState';
 import { ErrorScreen } from '@/components/error-screen';
 import { useAuthStore } from '@/stores/auth-store';
 import { useIsLogin } from '@/stores/user-info-store';
@@ -18,15 +18,15 @@ const paths = {
   Login: '/login',
   Chat: '/chat',
   Datasets: '/datasets',
-  Documents: '/documents',
-  Dataset: '/datasets/:datasetId',
-  DatasetRetrieval: '/datasets/:datasetId/retrieval',
   DatasetDetail: '/dataset/:datasetId',
   DatasetFiles: '/dataset/:datasetId/files',
+  DatasetRetrieval: '/dataset/:datasetId/retrieval',
   DatasetSetting: '/dataset/:datasetId/setting',
-  DocumentChunks: '/documents/:documentId/chunks',
+  Document: '/document',
+  DocumentDetail: '/document/:documentId',
+  DocumentChunks: '/document/:documentId/chunks',
   UserSetting: '/user-setting',
-  UserSettingGeneral: '/user-setting/general',
+  UserSettingProfile: '/user-setting/profile',
   UserSettingModels: '/user-setting/models',
   NotFound: '/*',
 } as const;
@@ -36,22 +36,22 @@ export const routePaths = {
   Login: paths.Login,
   Chat: paths.Chat,
   Datasets: paths.Datasets,
-  Documents: paths.Documents,
-  Dataset: (datasetId: string) => generatePath(paths.Dataset, { datasetId }),
   DatasetDetail: (datasetId: string) => generatePath(paths.DatasetDetail, { datasetId }),
-  DatasetRetrieval: (datasetId: string) => generatePath(paths.DatasetRetrieval, { datasetId }),
   DatasetFiles: (datasetId: string) => generatePath(paths.DatasetFiles, { datasetId }),
+  DatasetRetrieval: (datasetId: string) => generatePath(paths.DatasetRetrieval, { datasetId }),
   DatasetSetting: (datasetId: string) => generatePath(paths.DatasetSetting, { datasetId }),
+  Document: paths.Document,
+  DocumentDetail: (documentId: string) => generatePath(paths.DocumentDetail, { documentId }),
   DocumentChunks: (documentId: string) => generatePath(paths.DocumentChunks, { documentId }),
   UserSetting: paths.UserSetting,
-  UserSettingGeneral: paths.UserSettingGeneral,
+  UserSettingProfile: paths.UserSettingProfile,
   UserSettingModels: paths.UserSettingModels,
 };
 
 function AuthPending() {
   return (
     <div className="flex-1 w-full flex h-full items-center justify-center">
-      <Loading />
+      <RagFluxLoadingState />
     </div>
   );
 }
@@ -94,7 +94,7 @@ type LazyRouteConfig = Omit<RouteObject, 'Component' | 'children'> & {
 
 const withLazyRoute = (
   importer: PageImporter,
-  fallback: ReactNode = <Loading className="h-full min-h-40 w-full" />,
+  fallback: ReactNode = <RagFluxLoadingState className="h-full min-h-40 w-full" />,
 ) => {
   const LazyComponent = lazy(importer);
   const Wrapped = () => (
@@ -139,21 +139,7 @@ const routeConfigOptions: LazyRouteConfig[] = [
           },
           {
             path: paths.Datasets,
-            Component: () => import('@/pages/datasets/DatasetPage'),
-          },
-          {
-            path: paths.Dataset,
-            Component: () => import('@/pages/datasets/DatasetLayout'),
-            children: [
-              {
-                index: true,
-                Component: () => import('@/pages/dataset/files/FilesPage'),
-              },
-              {
-                path: paths.DatasetRetrieval,
-                Component: () => import('@/pages/retrieval/RetrievalPage'),
-              },
-            ],
+            Component: () => import('@/pages/datasets/DatasetsPage'),
           },
           {
             path: paths.DatasetDetail,
@@ -164,14 +150,14 @@ const routeConfigOptions: LazyRouteConfig[] = [
                 Component: () => import('@/pages/dataset/files/FilesPage'),
               },
               {
+                path: paths.DatasetRetrieval,
+                Component: () => import('@/pages/dataset/retrieval/RetrievalPage'),
+              },
+              {
                 path: paths.DatasetSetting,
                 Component: () => import('@/pages/dataset/setting/SettingPage'),
               },
             ],
-          },
-          {
-            path: paths.DocumentChunks,
-            Component: () => import('@/pages/chunk/ChunkPage'),
           },
           {
             path: paths.UserSetting,
@@ -179,17 +165,31 @@ const routeConfigOptions: LazyRouteConfig[] = [
             children: [
               {
                 index: true,
-                element: <Navigate to={paths.UserSettingGeneral} replace />,
+                element: <Navigate to={paths.UserSettingProfile} replace />,
               },
               {
-                path: paths.UserSettingGeneral,
-                Component: () => import('@/pages/user-setting/general/GeneralSettingsPage'),
+                path: paths.UserSettingProfile,
+                Component: () => import('@/pages/user-setting/profile/ProfileSettingsPage'),
               },
               {
                 path: paths.UserSettingModels,
                 Component: () => import('@/pages/user-setting/models/ModelSettingsPage'),
               },
             ],
+          },
+        ],
+      },
+      {
+        path: paths.Document,
+        Component: () => import('@/pages/document/DocumentPage'),
+        children: [
+          {
+            path: paths.DocumentDetail,
+            Component: () => import('@/pages/document/detail/DocumentDetailPage'),
+          },
+          {
+            path: paths.DocumentChunks,
+            Component: () => import('@/pages/document/chunks/DocumentChunksPage'),
           },
         ],
       },

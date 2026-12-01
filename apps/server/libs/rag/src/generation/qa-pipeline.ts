@@ -25,6 +25,7 @@ type QaDeps = {
 export type QaInput = {
   datasetId: string;
   endpoint: ModelEndpoint;
+  chatEndpoint: ModelEndpoint;
   question: string;
   history: ChatTurn[];
   topK: number;
@@ -40,7 +41,7 @@ const RECALL_K = 20;
  * @returns 完整回答和重排后的命中
  */
 export async function runQaPipeline(deps: QaDeps, input: QaInput): Promise<{ answer: string; hits: RetrievalHit[] }> {
-  const plan = await planQueries(deps.chat, input.question, input.history);
+  const plan = await planQueries(deps.chat, input.chatEndpoint, input.question, input.history);
   if (plan.kind === 'clarify') {
     const answer = plan.question;
     input.onDelta(answer);
@@ -48,7 +49,7 @@ export async function runQaPipeline(deps: QaDeps, input: QaInput): Promise<{ ans
   }
   const queries = plan.queries.length > 0 ? plan.queries : [input.question];
   const candidates = await mergeHits(deps, input, queries);
-  const hits = await rerankHits(deps.chat, input.question, candidates, input.topK);
+  const hits = await rerankHits(deps.chat, input.chatEndpoint, input.question, candidates, input.topK);
   const answer = await generate(deps, input, hits);
   return { answer, hits };
 }
@@ -94,6 +95,7 @@ async function generate(deps: QaDeps, input: QaInput, hits: RetrievalHit[]): Pro
     .map((hit, index) => `[${index + 1}] ${hit.documentName}\n${hit.content.slice(0, 1500)}`)
     .join('\n\n');
   return streamReply(deps.chat, {
+    endpoint: input.chatEndpoint,
     system: '你是知识库问答助手。只根据给定分块回答，用 [n] 标注依据，n 是分块序号。资料不足就说明，不要编造。',
     history: input.history,
     user: `问题：${input.question}\n\n分块：\n${evidence}`,
@@ -109,6 +111,7 @@ async function generate(deps: QaDeps, input: QaInput, hits: RetrievalHit[]): Pro
 async function clarifyEmpty(deps: QaDeps, input: QaInput): Promise<string> {
   try {
     return await streamReply(deps.chat, {
+      endpoint: input.chatEndpoint,
       system: '你是知识库问答助手。知识库里没有检索到相关内容时，说明情况，并追问用户补充信息。',
       history: input.history,
       user: `问题：${input.question}\n\n知识库里没有找到相关内容。`,

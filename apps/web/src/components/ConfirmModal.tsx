@@ -1,5 +1,15 @@
 import { Button, Group, Modal, Text } from '@mantine/core';
 
+interface ConfirmModalProps {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmText?: string;
+  danger?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
 export function ConfirmModal({
   open,
   title,
@@ -8,15 +18,7 @@ export function ConfirmModal({
   danger = false,
   onConfirm,
   onCancel,
-}: {
-  open: boolean;
-  title: string;
-  message: string;
-  confirmText?: string;
-  danger?: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
+}: ConfirmModalProps) {
   return (
     <Modal opened={open} onClose={onCancel} title={title} centered size="sm">
       <Text size="sm" c="dimmed">

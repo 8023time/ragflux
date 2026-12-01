@@ -31,13 +31,13 @@ const enum DocumentApiAction {
 export function useFetchDocumentList() {
   const { datasetId } = useGetDatasetParams();
 
-  const { data, isFetching, isPending } = useQuery({
+  const { data, isFetching, isPending, isError } = useQuery({
     queryKey: [DocumentApiAction.FetchDocumentList, datasetId],
     enabled: !!datasetId,
     queryFn: () => documentService.list(datasetId ?? ''),
   });
 
-  return { data, loading: isFetching || isPending };
+  return { data, loading: isFetching || isPending, pending: isPending, isError };
 }
 
 export function useDocumentListCache() {
@@ -84,13 +84,13 @@ export function useDocumentListCache() {
 }
 
 export function useFetchDocumentDetail(documentId?: string) {
-  const { data, isFetching, isPending } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: [DocumentApiAction.FetchDocumentDetail, documentId],
     enabled: !!documentId,
     queryFn: () => documentService.get(documentId ?? ''),
   });
 
-  return { data, loading: isFetching || isPending };
+  return { data, loading: isPending };
 }
 
 export function useUploadToStorage() {
@@ -139,6 +139,16 @@ export function usePreviewDocument() {
   });
 
   return { data, loading: isPending, previewDocument: mutateAsync };
+}
+
+export function useFetchDocumentPreview(documentId?: string) {
+  const { data, isPending, isError } = useQuery({
+    queryKey: [DocumentApiAction.PreviewDocument, documentId],
+    enabled: !!documentId,
+    queryFn: () => documentService.preview(documentId ?? '', { skipGlobalErrorToast: true }),
+  });
+
+  return { data, loading: isPending, isError };
 }
 
 export function useDownloadDocument() {

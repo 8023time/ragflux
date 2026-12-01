@@ -38,7 +38,7 @@ export interface DocumentView {
   progress: number;
   enabled: boolean;
   lastError: string | null;
-  createdAt: string;
+  updatedAt: string;
   chunkCount: number;
 }
 

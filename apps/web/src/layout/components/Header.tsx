@@ -1,6 +1,6 @@
 import { Image } from '@mantine/core';
 import { Link, useLocation } from 'react-router';
-import logo from '@/assets/img/logo.svg';
+import logo from '@/assets/svg/logo.svg';
 import { GithubIcon } from '@/components/icon';
 import { ThemeButton } from '@/components/ThemeButton';
 import { appConfig } from '@/configs/global-info';
@@ -18,8 +18,7 @@ export function Header({ className }: { className?: string }) {
     {
       key: routePaths.Datasets,
       label: '知识库',
-      active: (pathname: string) =>
-        pathname.startsWith(routePaths.Datasets) || pathname.startsWith(routePaths.Documents),
+      active: (pathname: string) => pathname.startsWith(routePaths.Datasets),
     },
   ] as const;
   const { pathname } = useLocation();

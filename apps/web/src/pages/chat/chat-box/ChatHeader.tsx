@@ -1,8 +1,8 @@
 import { ActionIcon, Group, Text } from '@mantine/core';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useGetChatSearchParams } from '@/hooks/use-chat-params';
-import { useChatSession } from '@/pages/chat/contexts/ChatSessionContext';
-import { useSidebarControl } from '@/pages/chat/contexts/SidebarControlContext';
+import { useChatSession } from '../contexts/chat-session-context';
+import { useSidebarControl } from '../contexts/sidebar-control-context';
 
 export function ChatHeader() {
   const { isOpen, setIsOpen } = useSidebarControl();

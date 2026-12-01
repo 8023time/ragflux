@@ -41,7 +41,7 @@ API 不导入 `QueueModule`，也不执行文档入库流水线。需要主题�
   helper/<名称>.ts          # 仅本模块使用的 Cookie、对象键等工具
 ```
 
-模型模块保持现有的三个 Controller：嵌入、视觉和测试。文档与分块的 `@Controller()` 为空，路径写在方法上。新模块沿用单一 Controller，不要照这个例外拆分。
+模型模块保持现有的四个 Controller：对话、嵌入、视觉和测试。文档与分块的 `@Controller()` 为空，路径写在方法上。新模块沿用单一 Controller，不要照这个例外拆分。
 
 - Controller 做路由、DTO 和调用 Service。用户编号取 `req.user.userId`，不从请求体读取。
 - Service 写业务规则。普通 JSON 成功结果用 `ResponseService.success`。

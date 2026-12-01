@@ -1,11 +1,12 @@
-import { DocumentList } from '@/pages/dataset/files/DocumentList';
+import { Flex } from '@mantine/core';
 import { HeaderCard } from '@/components/header-card';
+import { FilesList } from './FilesList';
 
 export default function FilesPage() {
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col px-5 pt-5">
+    <Flex direction="column" flex={1} h="100%" mih={0} px="lg" pt="lg">
       <HeaderCard className="shrink-0" title="文件列表" description="解析成功后才能问答哦。" />
-      <DocumentList />
-    </div>
+      <FilesList />
+    </Flex>
   );
 }

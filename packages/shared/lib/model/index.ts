@@ -1,3 +1,9 @@
+/** 分页查询当前用户的嵌入模型或视觉模型。页码从 1 开始，省略时由服务端使用默认页。 */
+export interface ListModelRequest {
+  page?: number;
+  pageSize?: number;
+}
+
 /** 创建嵌入模型或视觉模型。 */
 export interface CreateModelRequest {
   name: string;
@@ -21,23 +27,30 @@ export interface TestModelRequest {
   apiKey: string;
 }
 
-/** 模型视图。页面只展示名称并用编号删除，不返回地址、密钥和时间。 */
+/**
+ * 用户模型。
+ * 返回名称、供应商模型标识、接口前缀和创建、更新时间，供列表展示和编辑回填。
+ * 不返回密钥。
+ */
 export interface ModelView {
   id: string;
   name: string;
+  /** 供应商模型标识，不是模型记录编号。 */
+  modelId: string;
+  apiUrl: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 用户模型分页结果。 */
+export interface ModelPage {
+  items: ModelView[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 /** 模型连通性测试结果。 */
 export interface TestModelResult {
   ok: true;
-}
-
-/** 服务端配置中的默认嵌入模型和视觉模型，只包含模型标识。 */
-export interface DefaultModels {
-  embed: {
-    modelId: string;
-  };
-  vision: {
-    modelId: string;
-  };
 }

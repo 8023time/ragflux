@@ -1,4 +1,4 @@
-import { FileText, Settings } from 'lucide-react';
+import { FileText, FlaskConical, Settings } from 'lucide-react';
 import { useParams } from 'react-router';
 import { routePaths } from '@/routes';
 import { RagFluxSider } from '@/components/RagFluxSider';
@@ -10,6 +10,11 @@ export function SideBar() {
       icon: <FileText size={16} />,
       label: '文件列表',
       to: routePaths.DatasetFiles(datasetId),
+    },
+    {
+      icon: <FlaskConical size={16} />,
+      label: '检索测试',
+      to: routePaths.DatasetRetrieval(datasetId),
     },
     {
       icon: <Settings size={16} />,

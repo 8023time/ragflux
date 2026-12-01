@@ -1,6 +1,6 @@
 import type { DatasetDetail } from '@ragflux/shared/dataset';
 import { Modal } from '@mantine/core';
-import { DatasetForm } from '@/pages/datasets/DatasetForm';
+import { DatasetForm } from './DatasetForm';
 
 interface DatasetEditorProps {
   editing: DatasetDetail | null;

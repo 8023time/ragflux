@@ -1,17 +1,17 @@
 import type { CitationView } from '@ragflux/shared/session';
-import { Button, Badge, Box, Group, Paper, ScrollArea, Stack, Text } from '@mantine/core';
+import { Button, Badge, Box, Group, Paper, ScrollArea, Stack, Text, Typography } from '@mantine/core';
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Virtuoso } from 'react-virtuoso';
 import { MessageInput } from '@/components/message-input';
 import { RagFluxAvatar } from '@/components/RagFluxAvatar';
-import { RagFluxEmptyState } from '@/components/RagFluxEmpty';
+import { RagFluxEmptyState } from '@/components/RagFluxState';
 import message from '@/components/ui/message';
 import { MessageType } from '@/constants/chat';
 import { useGetChatSearchParams } from '@/hooks/use-chat-params';
-import { useChatBody } from '@/pages/chat/hooks/use-chat-body';
-import { useCopy } from '@/pages/chat/hooks/use-copy';
+import { useChatBody } from '../hooks/use-chat-body';
+import { useCopy } from '../hooks/use-copy';
 import { routePaths } from '@/routes';
 import { cn } from '@/utils/class-name';
 import { renderAssistantMarkdown, renderMarkdown } from '@/utils/markdown';
@@ -148,8 +148,8 @@ export function ChatBody() {
                               }}
                               onMouseLeave={() => setHover(null)}
                             >
-                              <Box
-                                className={`md-body${item.id === streamingId ? ' is-streaming' : ''}`}
+                              <Typography
+                                className={cn('md-body', item.id === streamingId && 'is-streaming')}
                                 dangerouslySetInnerHTML={{
                                   __html: renderAssistantMarkdown(
                                     item.content,

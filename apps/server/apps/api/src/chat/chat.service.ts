@@ -1,13 +1,13 @@
 /**
  * 问答接口跑问答流水线，用 SSE 推送增量文本。
  * 结束后把助手消息和 [n] 对应的分块编号、名次、分数写入数据库。
- * 对话模型来自配置。嵌入模型优先用知识库绑定的用户模型，未绑定时用配置里的默认嵌入模型。
+ * 对话模型用当前用户最近添加的外部模型。嵌入模型用知识库绑定的外部模型。
  */
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 import type { RetrievalHit } from '@ragflux/shared/retrieval';
 import type { ChatStreamEvent } from '@ragflux/shared/session';
-import { EmbeddingService, type ModelEndpoint } from '@libs/ai';
+import type { ModelEndpoint } from '@libs/ai';
 import { RagService } from '@libs/rag';
 import { DatasetRepository } from '../dataset/dataset.repository.js';
 import { ModelRepository } from '../model/model.repository.js';
@@ -21,7 +21,6 @@ export class ChatService {
     private readonly datasets: DatasetRepository,
     private readonly models: ModelRepository,
     private readonly engine: RagService,
-    private readonly embedding: EmbeddingService,
   ) {}
 
   /** 执行当前会话问答并通过 SSE 流式返回结果。
@@ -40,6 +39,7 @@ export class ChatService {
       throw new NotFoundException('知识库不存在');
     }
     const endpoint = await this.embedEndpoint(userId, dataset.embedModelId);
+    const chatEndpoint = await this.chatEndpoint(userId);
 
     const history = await this.sessions.listMessages(session.id);
     await this.sessions.createMessage({ sessionId: session.id, role: 'user', content: body.content });
@@ -60,6 +60,7 @@ export class ChatService {
       const result = await this.engine.answer({
         datasetId: dataset.id,
         endpoint,
+        chatEndpoint,
         question: body.content,
         history: history.map((item) => ({ role: item.role, content: item.content })),
         topK: 6,
@@ -84,10 +85,19 @@ export class ChatService {
     }
   }
 
-  /** 知识库绑了用户嵌入模型就用那一条，否则用配置里的默认模型。 */
+  /** 使用当前用户最近添加的外部对话模型。没有可用模型时 400。 */
+  private async chatEndpoint(userId: string): Promise<ModelEndpoint> {
+    const model = await this.models.findLatestChat(userId);
+    if (!model || !model.apiKey) {
+      throw new BadRequestException('请先添加对话模型');
+    }
+    return { baseUrl: model.apiUrl, apiKey: model.apiKey, model: model.modelId };
+  }
+
+  /** 使用知识库绑定的外部嵌入模型。未绑定时 400。 */
   private async embedEndpoint(userId: string, embedModelId: string | null): Promise<ModelEndpoint> {
     if (!embedModelId) {
-      return this.embedding.embeddingEndpoint();
+      throw new BadRequestException('请先为知识库绑定嵌入模型');
     }
     const model = await this.models.findEmbed(userId, embedModelId);
     if (!model || !model.apiKey) {

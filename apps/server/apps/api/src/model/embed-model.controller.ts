@@ -1,11 +1,12 @@
 /**
  * 当前用户的嵌入模型。密钥只以提示形式返回。
  */
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { ParseIdPipe } from '@libs/shared/common';
 import { AuthGuard } from '@libs/shared/auth';
 import { CreateEmbedModelDto } from './dto/create-embed-model.dto.js';
+import { ListEmbedModelDto } from './dto/list-embed-model.dto.js';
 import { UpdateEmbedModelDto } from './dto/update-embed-model.dto.js';
 import { ModelService } from './model.service.js';
 
@@ -15,8 +16,8 @@ export class EmbedModelController {
   constructor(private readonly modelService: ModelService) {}
 
   @Get()
-  list(@Req() req: Request) {
-    return this.modelService.listEmbed(req.user.userId);
+  list(@Req() req: Request, @Query() query: ListEmbedModelDto) {
+    return this.modelService.listEmbed(req.user.userId, query);
   }
 
   @Post()

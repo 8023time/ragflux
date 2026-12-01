@@ -27,7 +27,7 @@ pnpm workspace（`pnpm@10.25.0`）加 Turbo。包只有这些：
 
 - 先读相关实现和调用方，再修改。改动限于当前需求，不顺手重构、不统一现有的两套写法。
 - 修改共享类型或 `globalConfig` 的字段时，检查 Web 和 Server 的消费处，并重新构建该包。消费方读取的是 `dist/`。
-- 公开地址和端口只放在 `@ragflux/config`。密钥、数据库和模型凭据只放在 Server 的环境变量里。
+- 公开地址和端口只放在 `@ragflux/config`。密钥和数据库凭据只放在 Server 的环境变量里。模型地址和密钥由用户登记，存在用户模型表里。
 - 不提交 `.env`、`.env.dev`、`.env.prod`、令牌和个人数据。
 - 格式化用 oxfmt，静态检查用 oxlint。不要引入 Prettier、ESLint，或再加一套测试框架。
 

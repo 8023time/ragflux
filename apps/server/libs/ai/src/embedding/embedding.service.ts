@@ -1,27 +1,15 @@
 import { OpenAIEmbeddings } from '@langchain/openai';
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfig } from '@libs/shared/config';
 import { guard } from '../ai.helper.js';
 import type { ModelEndpoint } from '../ai.type.js';
 
 /**
- * 嵌入调用。默认地址来自配置；知识库绑定了用户模型时，由调用方传入那一条地址。
+ * 嵌入调用。地址由调用方传入，来自用户登记并绑定到知识库的外部模型。
  * 检索向量不在这里落库，文档向量由 RAG 引擎写入。
  * 失败时只抛出简短中文错误，密钥和第三方原文留在日志里并会打码。
  */
 @Injectable()
 export class EmbeddingService {
-  constructor(private readonly configService: ConfigService<AppConfig, true>) {}
-
-  /** 读取配置中的嵌入模型。知识库没有绑定用户模型时用这一条。
-   * @returns 嵌入模型地址
-   */
-  embeddingEndpoint(): ModelEndpoint {
-    const embedding = this.configService.get('llm', { infer: true }).embedding;
-    return { baseUrl: embedding.baseUrl, apiKey: embedding.apiKey, model: embedding.model };
-  }
-
   /** 嵌入一条文本。
    * @param endpoint 嵌入模型地址
    * @param text 待嵌入的文本

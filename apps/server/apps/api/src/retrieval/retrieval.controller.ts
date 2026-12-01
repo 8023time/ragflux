@@ -1,5 +1,5 @@
 /**
- * POST /retrieval/test。只返回分块编号、文档名、内容和分数。
+ * POST /retrieval/test。按条件召回后分页返回分块。
  */
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';

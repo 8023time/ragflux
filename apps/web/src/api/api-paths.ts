@@ -44,11 +44,18 @@ export const apiPaths = {
   chunks: {
     list: (documentId: string) => `${appConfig.apiBase}/documents/${documentId}/chunks`,
     update: (chunkId: string) => `${appConfig.apiBase}/chunks/${encodeURIComponent(chunkId)}`,
+    batchUpdate: `${appConfig.apiBase}/chunks/batch`,
   },
   models: {
-    defaults: `${appConfig.apiBase}/models/defaults`,
+    testChat: `${appConfig.apiBase}/models/test-chat`,
     testEmbed: `${appConfig.apiBase}/models/test-embed`,
     testVision: `${appConfig.apiBase}/models/test-vision`,
+  },
+  chatModels: {
+    list: `${appConfig.apiBase}/chat-models`,
+    create: `${appConfig.apiBase}/chat-models`,
+    update: (id: string) => `${appConfig.apiBase}/chat-modaels/${id}`,
+    delete: (id: string) => `${appConfig.apiBase}/chat-models/${id}`,
   },
   embedModels: {
     list: `${appConfig.apiBase}/embed-models`,

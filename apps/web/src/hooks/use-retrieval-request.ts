@@ -1,16 +1,17 @@
 import type { RetrievalTestRequest } from '@ragflux/shared/retrieval';
-import { useMutation } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import retrievalService from '@/services/retrieval-service';
 
 const enum RetrievalApiAction {
-  TestRetrieval = 'testRetrieval',
+  FetchRetrievalPage = 'fetchRetrievalPage',
 }
 
-export function useRetrievalTest() {
-  const { data, isPending, mutateAsync } = useMutation({
-    mutationKey: [RetrievalApiAction.TestRetrieval],
-    mutationFn: (body: RetrievalTestRequest) => retrievalService.test(body),
+export function useFetchRetrievalPage(body: RetrievalTestRequest | null, enabled = true, searchId = 0) {
+  const { data, isPending, isFetching, isError, isFetched } = useQuery({
+    queryKey: [RetrievalApiAction.FetchRetrievalPage, searchId, body],
+    queryFn: () => retrievalService.test(body as RetrievalTestRequest),
+    enabled: enabled && body !== null,
   });
 
-  return { data, loading: isPending, testRetrieval: mutateAsync };
+  return { data, loading: isPending, fetching: isFetching, isError, fetched: isFetched };
 }
