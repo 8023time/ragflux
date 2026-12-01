@@ -18,7 +18,12 @@ export function Header({ className }: { className?: string }) {
     {
       key: routePaths.Datasets,
       label: '知识库',
-      active: (pathname: string) => pathname.startsWith(routePaths.Datasets),
+      active: (pathname: string) => [routePaths.Datasets, routePaths.Dataset].some((path) => pathname.startsWith(path)),
+    },
+    {
+      key: routePaths.UserSetting,
+      label: '用户设置',
+      active: (pathname: string) => pathname.startsWith(routePaths.UserSetting),
     },
   ] as const;
   const { pathname } = useLocation();
@@ -28,7 +33,7 @@ export function Header({ className }: { className?: string }) {
       <Link
         to={routePaths.Chat}
         aria-label="返回首页"
-        className="flex w-fit items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        className="flex w-fit items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Image src={logo} alt="" w={28} h={28} />
         <span className="text-[15px] font-semibold tracking-tight">{appConfig.appName}</span>
@@ -36,7 +41,7 @@ export function Header({ className }: { className?: string }) {
 
       <nav
         aria-label="主导航"
-        className="flex items-center gap-0.5 rounded-full border border-[var(--mantine-color-default-border)] bg-[var(--secondary)] p-1"
+        className="flex items-center gap-0.5 rounded-full border border-(--mantine-color-default-border) bg-secondary p-1"
       >
         {NAV.map((item) => {
           const active = item.active(pathname);
@@ -46,10 +51,10 @@ export function Header({ className }: { className?: string }) {
               to={item.key}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'rounded-full px-3 py-1.5 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+                'rounded-full px-3 py-1.5 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 active
-                  ? 'bg-(--segment-active) font-medium text-(--foreground)'
-                  : 'text-(--muted-foreground) hover:text-(--foreground)',
+                  ? 'bg-(--segment-active) font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {item.label}
@@ -65,7 +70,7 @@ export function Header({ className }: { className?: string }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] outline-none transition-colors hover:bg-[var(--secondary)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <GithubIcon className="size-4" />
           </a>
