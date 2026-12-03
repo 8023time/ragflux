@@ -13,6 +13,14 @@ const enum DatasetApiAction {
   DeleteDataset = 'deleteDataset',
 }
 
+/** 查询失败且不在刷新中时弹一次错误提示。 */
+function useDatasetErrorToast(error: unknown, isError: boolean, isFetching: boolean, errorUpdatedAt: number) {
+  useEffect(() => {
+    if (!isError || isFetching) return;
+    showRequestError(error, '知识库加载失败');
+  }, [error, errorUpdatedAt, isError, isFetching]);
+}
+
 export function useFetchDatasetList(page: number, pageSize: number) {
   const { data, isFetching, isPending, isError, error, errorUpdatedAt, refetch } = useQuery({
     queryKey: [DatasetApiAction.FetchDatasetList, page, pageSize],
@@ -20,10 +28,7 @@ export function useFetchDatasetList(page: number, pageSize: number) {
     placeholderData: keepPreviousData,
   });
 
-  useEffect(() => {
-    if (!isError || isFetching) return;
-    showRequestError(error, '知识库加载失败');
-  }, [error, errorUpdatedAt, isError, isFetching]);
+  useDatasetErrorToast(error, isError, isFetching, errorUpdatedAt);
 
   return { data, loading: isFetching, pending: isPending, isError, refetch };
 }
@@ -35,10 +40,7 @@ export function useFetchDataset(datasetId: string) {
     enabled: Boolean(datasetId),
   });
 
-  useEffect(() => {
-    if (!isError || isFetching) return;
-    showRequestError(error, '知识库加载失败');
-  }, [error, errorUpdatedAt, isError, isFetching]);
+  useDatasetErrorToast(error, isError, isFetching, errorUpdatedAt);
 
   return { data, loading: isPending, isError };
 }
@@ -69,10 +71,7 @@ export function useFetchAllDatasets() {
     },
   });
 
-  useEffect(() => {
-    if (!isError || isFetching) return;
-    showRequestError(error, '知识库加载失败');
-  }, [error, errorUpdatedAt, isError, isFetching]);
+  useDatasetErrorToast(error, isError, isFetching, errorUpdatedAt);
 
   useEffect(() => {
     if (!hasNextPage || isFetchingNextPage || isError) return;

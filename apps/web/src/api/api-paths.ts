@@ -54,7 +54,7 @@ export const apiPaths = {
   chatModels: {
     list: `${appConfig.apiBase}/chat-models`,
     create: `${appConfig.apiBase}/chat-models`,
-    update: (id: string) => `${appConfig.apiBase}/chat-modaels/${id}`,
+    update: (id: string) => `${appConfig.apiBase}/chat-models/${id}`,
     delete: (id: string) => `${appConfig.apiBase}/chat-models/${id}`,
   },
   embedModels: {

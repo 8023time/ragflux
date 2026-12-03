@@ -9,7 +9,10 @@ const enum RetrievalApiAction {
 export function useFetchRetrievalPage(body: RetrievalTestRequest | null, enabled = true, searchId = 0) {
   const { data, isPending, isFetching, isError, isFetched } = useQuery({
     queryKey: [RetrievalApiAction.FetchRetrievalPage, searchId, body],
-    queryFn: () => retrievalService.test(body as RetrievalTestRequest),
+    queryFn: () => {
+      if (!body) throw new Error('检索参数缺失');
+      return retrievalService.test(body);
+    },
     enabled: enabled && body !== null,
   });
 

@@ -162,7 +162,7 @@ export function SessionItem({
             </Menu.Item>
             <Menu.Item
               color="red"
-              rightSection={<Trash2 size={14} />}
+              leftSection={<Trash2 size={14} />}
               onClick={(event) => {
                 event.stopPropagation();
                 onDelete();

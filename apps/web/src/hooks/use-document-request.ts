@@ -132,15 +132,6 @@ export function useRegisterDocument() {
   return { data, loading: isPending, registerDocument: mutateAsync };
 }
 
-export function usePreviewDocument() {
-  const { data, isPending, mutateAsync } = useMutation({
-    mutationKey: [DocumentApiAction.PreviewDocument],
-    mutationFn: (documentId: string) => documentService.preview(documentId),
-  });
-
-  return { data, loading: isPending, previewDocument: mutateAsync };
-}
-
 export function useFetchDocumentPreview(documentId?: string) {
   const { data, isPending, isError } = useQuery({
     queryKey: [DocumentApiAction.PreviewDocument, documentId],

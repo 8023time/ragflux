@@ -110,8 +110,9 @@ export class SessionRepository implements OnModuleInit {
       const messages = await tx.orm.public.Message.where((row) => row.sessionId.eq(sessionId))
         .select('id')
         .all();
-      for (const message of messages) {
-        await tx.orm.public.MessageCitation.where((row) => row.messageId.eq(message.id)).delete();
+      const messageIds = messages.map((message) => message.id);
+      if (messageIds.length > 0) {
+        await tx.orm.public.MessageCitation.where((row) => row.messageId.in(messageIds)).delete();
       }
       await tx.orm.public.Message.where((row) => row.sessionId.eq(sessionId)).delete();
       await tx.orm.public.Session.where((row) => row.id.eq(sessionId)).delete();
@@ -129,17 +130,22 @@ export class SessionRepository implements OnModuleInit {
       .all();
   }
 
-  /** 判断指定知识库是否存在没有消息的有效会话。 */
+  /** 判断指定知识库是否存在没有消息的有效会话。批量查出有消息的会话，避免逐会话查询。
+   * @param userId 当前用户编号
+   * @param datasetId 知识库编号
+   * @returns 存在空会话时为 true
+   */
   async hasEmptySession(userId: string, datasetId: string) {
     const sessions = await this.listByUser(userId, datasetId);
-    for (const session of sessions) {
-      if (session.status !== 1) continue;
-      const message = await this.database.client.orm.public.Message.where((row) =>
-        row.sessionId.eq(session.id),
-      ).first();
-      if (!message) return true;
-    }
-    return false;
+    const activeIds = sessions.filter((session) => session.status === 1).map((session) => session.id);
+    if (activeIds.length === 0) return false;
+    const messages = await this.database.client.orm.public.Message.where((row) =>
+      row.sessionId.in(activeIds),
+    )
+      .select('sessionId')
+      .all();
+    const withMessages = new Set(messages.map((message) => message.sessionId));
+    return activeIds.some((id) => !withMessages.has(id));
   }
 
   /** 查询消息引用。

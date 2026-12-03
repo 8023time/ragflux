@@ -1,7 +1,7 @@
 import type { CitationView } from '@ragflux/shared/session';
 import { Button, Badge, Box, Group, Paper, ScrollArea, Stack, Text, Typography } from '@mantine/core';
 import { Check, Copy } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Virtuoso } from 'react-virtuoso';
 import { MessageInput } from '@/components/message-input';
@@ -81,8 +81,33 @@ function citationLabel(cite: CitationView): string {
 }
 
 function citationTarget(cite: CitationView): string | undefined {
-  return cite.documentId ? routePaths.DocumentChunks(cite.documentId) : undefined;
+  if (!cite.documentId) return undefined;
+  const params = new URLSearchParams({ chunk: cite.chunkId, index: String(cite.chunkIndex) });
+  return `${routePaths.DocumentChunks(cite.documentId)}?${params.toString()}`;
 }
+
+/**
+ * 助手消息的 Markdown 渲染结果按内容缓存。
+ * 流式期间每个 delta、鼠标悬停引用角标都会触发 ChatBody 重渲染，历史消息的
+ * content/citations 不变，用 memo + useMemo 避免反复 parse + sanitize + 表格 DOM 处理。
+ */
+const AssistantMarkdown = memo(function AssistantMarkdown({
+  content,
+  citations,
+  streaming,
+}: {
+  content: string;
+  citations?: CitationView[];
+  streaming: boolean;
+}) {
+  const html = useMemo(
+    () => renderAssistantMarkdown(content, citations?.map((cite) => cite.position) ?? []),
+    [content, citations],
+  );
+  return (
+    <Typography className={cn('md-body', streaming && 'is-streaming')} dangerouslySetInnerHTML={{ __html: html }} />
+  );
+});
 
 export function ChatBody() {
   const { datasetName } = useGetChatSearchParams();
@@ -148,14 +173,10 @@ export function ChatBody() {
                               }}
                               onMouseLeave={() => setHover(null)}
                             >
-                              <Typography
-                                className={cn('md-body', item.id === streamingId && 'is-streaming')}
-                                dangerouslySetInnerHTML={{
-                                  __html: renderAssistantMarkdown(
-                                    item.content,
-                                    item.citations?.map((cite) => cite.position) ?? [],
-                                  ),
-                                }}
+                              <AssistantMarkdown
+                                content={item.content}
+                                citations={item.citations}
+                                streaming={item.id === streamingId}
                               />
                               {item.citations && item.citations.length > 0 && (
                                 <Group gap={6} mt="xs">

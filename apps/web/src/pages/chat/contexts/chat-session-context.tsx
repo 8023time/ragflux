@@ -30,7 +30,6 @@ const ChatSessionContext = createContext<ChatSessionState | null>(null);
 export function ChatSessionProvider({ children }: { children: ReactNode }) {
   const { sessionId } = useGetChatSearchParams();
   const [sessionName, setSessionName] = useState('');
-  const [namedSessionId, setNamedSessionId] = useState(sessionId);
   const [hasEmptySession, setHasEmptySession] = useState(false);
   const [newSessions, setNewSessions] = useState<SidebarSession[]>([]);
 
@@ -57,10 +56,6 @@ export function ChatSessionProvider({ children }: { children: ReactNode }) {
       return next.length === current.length ? current : next;
     });
   }, []);
-
-  if (sessionId !== namedSessionId) {
-    setNamedSessionId(sessionId);
-  }
 
   const value = useMemo(
     () => ({

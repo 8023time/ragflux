@@ -34,7 +34,10 @@ export function useFetchSessionMessages() {
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: [ChatApiAction.FetchSessionMessages, sessionId],
-    queryFn: () => chatService.messages(sessionId!),
+    queryFn: () => {
+      if (!sessionId) throw new Error('会话编号缺失');
+      return chatService.messages(sessionId);
+    },
     enabled: !!sessionId && !isNew,
   });
 
