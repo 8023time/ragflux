@@ -1,17 +1,27 @@
 import { schemaResolver, useForm } from '@mantine/form';
 import { Button, Checkbox, Group, Modal, ScrollArea, Stack, Switch, Text, Textarea } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChunkView } from '@ragflux/shared/chunk';
 import { HeaderCard } from '@/components/header-card';
 import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
 import { useBatchUpdateChunks, useUpdateChunk } from '@/hooks/use-chunk-request';
+import type { HighlightRange } from '@/utils/highlight';
 import { ChunkCard } from './components/chunk-card';
 import { useChunksList } from './hooks/use-chunks-list';
 import { chunkContentSchema } from './schemas';
 
-export function ChunkList() {
-  const { page, setPage, pageSize, setPageSize, total, chunksList, loading, failed, isEmpty } = useChunksList();
+export function ChunkList({
+  onLocate,
+  targetChunkId,
+  initialChunkIndex,
+}: {
+  onLocate?: (range: HighlightRange) => void;
+  targetChunkId?: string;
+  initialChunkIndex?: number;
+}) {
+  const { page, setPage, pageSize, setPageSize, total, chunksList, loading, failed, isEmpty } =
+    useChunksList(initialChunkIndex);
   const { updateChunk } = useUpdateChunk();
   const { batchUpdateChunks, loading: batchLoading } = useBatchUpdateChunks();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -19,6 +29,22 @@ export function ChunkList() {
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<ChunkView | null>(null);
   const [saving, setSaving] = useState(false);
+  const [highlightedId, setHighlightedId] = useState<string | undefined>(targetChunkId);
+  const resolvedTarget = useRef<string | undefined>(undefined);
+  const targetCardRef = useRef<HTMLDivElement | null>(null);
+
+  // 目标分块随当前页加载出来后，回填左侧预览高亮，并让列表里该卡片滚动到可视区。
+  useEffect(() => {
+    if (!targetChunkId || resolvedTarget.current === targetChunkId) return;
+    const target = chunksList.find((chunk) => chunk.id === targetChunkId);
+    if (!target) return;
+    resolvedTarget.current = targetChunkId;
+    onLocate?.({
+      page: target.pageNumber > 0 ? target.pageNumber : undefined,
+      positions: target.positions,
+    });
+    targetCardRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [targetChunkId, chunksList, onLocate]);
 
   const form = useForm({
     mode: 'controlled',
@@ -168,10 +194,19 @@ export function ChunkList() {
                   selected={selected.has(chunk.id)}
                   open={isOpen(chunk.id)}
                   canExpand={!omitted}
+                  highlighted={chunk.id === highlightedId}
+                  highlightRef={chunk.id === targetChunkId ? targetCardRef : undefined}
                   onSelect={() => toggleSelect(chunk.id)}
                   onToggleOpen={() => toggleOpen(chunk.id)}
                   onEdit={() => openEdit(chunk)}
                   onToggleEnabled={() => toggleEnabled(chunk)}
+                  onLocate={() => {
+                    setHighlightedId(chunk.id);
+                    onLocate?.({
+                      page: chunk.pageNumber > 0 ? chunk.pageNumber : undefined,
+                      positions: chunk.positions,
+                    });
+                  }}
                 />
               ))}
             </Stack>

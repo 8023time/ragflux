@@ -29,7 +29,6 @@ export enum FileType {
   Markdown = 'markdown',
   Code = 'code',
   Text = 'text',
-  Html = 'html',
   Audio = 'audio',
   Video = 'video',
 }
@@ -59,9 +58,10 @@ export const FileTypeSuffixMap: Record<FileType, string[]> = {
     'sql',
     'rs',
     'vue',
+    'html',
+    'htm',
   ],
   [FileType.Text]: ['txt', 'log', 'json', 'xml', 'yaml', 'yml'],
-  [FileType.Html]: ['htm', 'html'],
   [FileType.Audio]: ['mp3', 'wav', 'ogg', 'm4a', 'flac'],
   [FileType.Video]: ['mp4', 'webm', 'mov', 'avi'],
 };

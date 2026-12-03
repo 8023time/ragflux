@@ -142,3 +142,12 @@
   --font-display: 'Montserrat', var(--font-geist-sans), sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
+
+/* 分块定位高亮。文本/代码/markdown 预览复用同一类名。 */
+.ragflux-highlight {
+  background-color: rgba(250, 204, 21, 0.35);
+  color: inherit;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}

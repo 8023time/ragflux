@@ -24,12 +24,12 @@ export function ChunkCard({ hit, similarityName, onOpen }: ChunkCardProps) {
           <Text size="xs" ff="monospace" c="dimmed">
             {similarityName}:{hit.score.toFixed(4)}
           </Text>
-          <Tooltip label="查看该文件的切片" withArrow>
+          <Tooltip label="在文档中定位" withArrow>
             <ActionIcon
               variant="light"
               color="blue"
               radius="md"
-              aria-label={`查看「${hit.documentName}」的切片`}
+              aria-label={`定位「${hit.documentName}」的位置`}
               onClick={onOpen}
             >
               <SquareArrowOutUpRight size={16} />

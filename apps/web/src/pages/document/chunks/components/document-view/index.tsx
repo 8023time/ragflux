@@ -5,9 +5,10 @@ import { useFetchDocumentDetail, useFetchDocumentPreview } from '@/hooks/use-doc
 import { getExtension } from '@/utils/document-util';
 import { formatBytes } from '@/utils/format';
 import { formatDate } from '@/utils/date';
+import type { HighlightRange } from '@/utils/highlight';
 import { useGetDocumentParams } from '@/pages/document/hooks/use-document-params';
 
-export function DocumentView() {
+export function DocumentView({ highlight }: { highlight?: HighlightRange }) {
   const { documentId } = useGetDocumentParams();
   const { data: documentResult } = useFetchDocumentDetail(documentId);
   const { data: previewResult, loading, isError } = useFetchDocumentPreview(documentId);
@@ -36,7 +37,7 @@ export function DocumentView() {
         ) : isError ? (
           <RagFluxFailedState className="h-full" description="文档预览加载失败" />
         ) : fileUrl ? (
-          <DocumentPreview fileType={getExtension(name)} url={fileUrl} className="h-full" />
+          <DocumentPreview fileType={getExtension(name)} url={fileUrl} className="h-full" highlight={highlight} />
         ) : (
           <RagFluxEmptyState description="暂无预览" />
         )}

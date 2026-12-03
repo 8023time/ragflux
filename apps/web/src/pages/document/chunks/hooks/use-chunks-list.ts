@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { ChunkView } from '@ragflux/shared/chunk';
 import { useFetchChunkList } from '@/hooks/use-chunk-request';
 
+const DEFAULT_PAGE_SIZE = 10;
+
 interface UseChunksListResult {
   page: number;
   setPage: (page: number) => void;
@@ -14,9 +16,10 @@ interface UseChunksListResult {
   isEmpty: boolean;
 }
 
-export function useChunksList(): UseChunksListResult {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+/** 列出文档分块。传入目标分块序号时，把初始页定位到包含该分块的页，供「在文档中定位」跳转。 */
+export function useChunksList(initialChunkIndex?: number): UseChunksListResult {
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [page, setPage] = useState(() => initialPage(initialChunkIndex, DEFAULT_PAGE_SIZE));
 
   const { data: pageData, pending, loading: fetching, isError } = useFetchChunkList(page, pageSize);
   const chunksList = pageData?.data?.items ?? [];
@@ -41,4 +44,10 @@ export function useChunksList(): UseChunksListResult {
     failed,
     isEmpty,
   };
+}
+
+/** 由分块序号（从 1 起）和每页数量计算所在页码。 */
+function initialPage(chunkIndex: number | undefined, pageSize: number) {
+  if (chunkIndex === undefined || chunkIndex <= 0) return 1;
+  return Math.ceil(chunkIndex / pageSize);
 }

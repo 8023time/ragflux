@@ -22,7 +22,6 @@ const fallbackIcons: Record<FileType, LucideIcon> = {
   [FileType.Markdown]: FileText,
   [FileType.Code]: FileCode,
   [FileType.Text]: FileText,
-  [FileType.Html]: FileCode,
   [FileType.Audio]: FileAudio,
   [FileType.Video]: FileVideo,
 };

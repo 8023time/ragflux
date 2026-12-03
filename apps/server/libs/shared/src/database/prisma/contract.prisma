@@ -99,7 +99,7 @@ model Chunk {
   imageKey    String            @default("") @map("image_key") // 分块对应的图片Key，默认空字符串
   elementType String            @default("text") @map("element_type") // 分块元素类型，默认值为"text"
   pageNumber  Int               @default(0) @map("page_number") // 分块所在页码，默认值为0
-  bbox        Json // 分块的边界框信息，存储为JSON格式
+  bbox        Json // 分块的定位矩形列表，存储为JSON格式
   parserName  String            @default("") @map("parser_name") // 分块解析器名称，默认空字符串
   enabled     Boolean           @default(true) // 分块是否启用，默认值为true
   embedding   Json?               @map("embedding") // Embedding向量，实际数据库类型为无固定维度的 pgvector

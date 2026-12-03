@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { chatModel, guard, messageText } from '../ai.helper.js';
 import type { ModelEndpoint } from '../ai.type.js';
 
-const TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAGQAAABLCAAAAACjc31rAAAAX0lEQVR4nO3UsQ3AIAwEQO+/dChRJEAuIhTDfYcNfx3xbEhAIBAIBAL5DxLvjLaJGaQSkmhYHyEXIOt+yIlIoh9yIjK9DLkASUiQIkh/N/09sjNIOeTDQCAQCAQC2Y40uixFKUUYoNUAAAAASUVORK5CYII=';
 
 /**
  * 视觉调用。图片文档的描述由 RAG 引擎写入分块内容，原文仍在对象存储。
@@ -12,7 +12,8 @@ const TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
  */
 @Injectable()
 export class VisionService {
-  /** 测试视觉模型。发送一张 1 像素图片，能返回文本即可。
+  /** 测试视觉模型。发送一张 100×75、带 "OK" 文字的 PNG，能返回文本即可。
+   * 图片尺寸需要大于 DeepSeek-OCR 等模型的最小限制（28×28）。
    * @param endpoint 视觉模型地址
    */
   async testVision(endpoint: ModelEndpoint): Promise<void> {
@@ -23,7 +24,7 @@ export class VisionService {
    * @param endpoint 视觉模型地址
    * @param image 图片内容
    * @param mimeType 图片媒体类型
-   * @returns 图片描述。模型没有返回文本时视为调用失败
+   * @returns 图片描述。模型没有返回带文字的内容时视为调用失败
    */
   async describeImage(endpoint: ModelEndpoint, image: Buffer, mimeType: string): Promise<string> {
     return guard(endpoint, '视觉模型调用失败', async () => {
@@ -40,7 +41,8 @@ export class VisionService {
         }),
       ]);
       const text = messageText(response.content).trim();
-      if (!text) {
+      // 纯符号的返回（OCR 模型对插画类图片可能吐出 "}}" 之类垃圾）没有检索价值，同样视为没有描述。
+      if (!text || !/[\p{L}\p{N}]/u.test(text)) {
         throw new Error('视觉模型没有返回描述');
       }
       return text;

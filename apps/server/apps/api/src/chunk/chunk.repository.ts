@@ -19,7 +19,7 @@ export class ChunkRepository {
       .orderBy((row) => row.chunkIndex.asc())
       .offset((page - 1) * pageSize)
       .limit(pageSize)
-      .select('id', 'chunkIndex', 'content', 'tokenNum', 'elementType', 'pageNumber', 'enabled')
+      .select('id', 'chunkIndex', 'content', 'tokenNum', 'elementType', 'pageNumber', 'bbox', 'enabled')
       .all();
   }
 
@@ -70,7 +70,7 @@ export class ChunkRepository {
    */
   async update(chunkId: string, patch: { content?: string; enabled?: boolean; tokenNum?: number }) {
     const updated = await this.database.client.orm.public.Chunk.where((row) => row.id.eq(chunkId))
-      .select('id', 'chunkIndex', 'content', 'tokenNum', 'elementType', 'pageNumber', 'enabled')
+      .select('id', 'chunkIndex', 'content', 'tokenNum', 'elementType', 'pageNumber', 'bbox', 'enabled')
       .update(patch);
     return firstRow(updated);
   }

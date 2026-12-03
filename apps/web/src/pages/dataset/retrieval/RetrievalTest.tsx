@@ -2,6 +2,7 @@ import { schemaResolver, useForm } from '@mantine/form';
 import { Box, Center, Flex, Group, Paper, ScrollArea, Slider, Stack, Text, type ScrollAreaProps } from '@mantine/core';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import type { RetrievalHit } from '@ragflux/shared/retrieval';
 import { InfoPopover } from '@/components/InfoPopover';
 import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
@@ -157,7 +158,7 @@ export function RetrievalTest() {
                   key={hit.chunkId}
                   hit={hit}
                   similarityName={similarityName}
-                  onOpen={() => navigate(routePaths.DocumentChunks(hit.documentId))}
+                  onOpen={() => navigate(locateChunkPath(hit))}
                 />
               ))}
             </Stack>
@@ -188,6 +189,11 @@ function similarityKind(vectorWeight: number) {
   if (vectorWeight >= 0.999) return '向量相似度';
   if (vectorWeight <= 0.001) return '全文相似度';
   return '混合相似度';
+}
+
+function locateChunkPath(hit: RetrievalHit) {
+  const params = new URLSearchParams({ chunk: hit.chunkId, index: String(hit.chunkIndex) });
+  return `${routePaths.DocumentChunks(hit.documentId)}?${params.toString()}`;
 }
 
 function ParameterSlider({

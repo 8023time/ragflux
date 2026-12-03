@@ -5,6 +5,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool, type PoolClient } from 'pg';
+import type { ChunkPosition } from '@ragflux/shared/chunk';
 import type { AppConfig } from '@libs/shared/config';
 
 export type VectorSearchHit = {
@@ -28,6 +29,7 @@ export type ParsedChunkWrite = {
   imageKey: string;
   elementType: string;
   pageNumber: number;
+  positions: ChunkPosition[];
   vector: number[];
 };
 
@@ -221,7 +223,7 @@ export class VectorStoreService implements OnModuleInit, OnModuleDestroy {
 async function insertChunkBatch(client: PoolClient, input: ParsedDocumentWrite, chunks: ParsedChunkWrite[]) {
   const params: unknown[] = [input.documentId, input.datasetId, input.parserName, input.modelKey];
   const values = chunks.map((chunk, offset) => {
-    const base = 5 + offset * 9;
+    const base = 5 + offset * 10;
     params.push(
       chunk.id,
       chunk.chunkIndex,
@@ -230,10 +232,11 @@ async function insertChunkBatch(client: PoolClient, input: ParsedDocumentWrite, 
       chunk.imageKey,
       chunk.elementType,
       chunk.pageNumber,
+      JSON.stringify(chunk.positions),
       toVectorLiteral(chunk.vector),
       chunk.vector.length,
     );
-    return `($${base}, $1, $2, $${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, '{}'::jsonb, $3, TRUE, $${base + 7}::vector, $4, $${base + 8}, NOW(), NOW())`;
+    return `($${base}, $1, $2, $${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}::jsonb, $3, TRUE, $${base + 8}::vector, $4, $${base + 9}, NOW(), NOW())`;
   });
   await client.query(
     `INSERT INTO t_chunk (

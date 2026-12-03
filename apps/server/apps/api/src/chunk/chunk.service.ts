@@ -2,7 +2,7 @@
  * 查看和修改分块。分块必须属于当前用户的知识库，否则 404。
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { ChunkPage, ChunkView, ListChunkRequest } from '@ragflux/shared/chunk';
+import type { ChunkPage, ChunkPosition, ChunkView, ListChunkRequest } from '@ragflux/shared/chunk';
 import { ResponseService } from '@libs/shared/common';
 import { estimateTokens } from '@libs/rag';
 import { DatasetRepository } from '../dataset/dataset.repository.js';
@@ -109,6 +109,7 @@ function toView(row: {
   tokenNum: number;
   elementType: string;
   pageNumber: number;
+  bbox: unknown;
   enabled: boolean;
 }): ChunkView {
   return {
@@ -118,6 +119,29 @@ function toView(row: {
     tokenNum: row.tokenNum,
     elementType: row.elementType,
     pageNumber: row.pageNumber,
+    positions: readPositions(row.bbox),
     enabled: row.enabled,
   };
+}
+
+/** 把 bbox 列读成定位矩形列表。每项是 [页码, 左, 右, 上, 下]，列里可能是 jsonb 数组或字符串。
+ * @param value bbox 列原始值
+ * @returns 定位矩形列表
+ */
+function readPositions(value: unknown): ChunkPosition[] {
+  let parsed: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  return parsed.filter(
+    (item): item is ChunkPosition =>
+      Array.isArray(item) && item.length === 5 && item.every((n) => typeof n === 'number' && Number.isFinite(n)),
+  );
 }

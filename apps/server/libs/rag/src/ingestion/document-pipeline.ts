@@ -4,6 +4,7 @@
  * 同一文档用 Redis 锁串行。版本对不上的旧消息直接丢掉。停止标记在每个步骤开始前检查。
  */
 import { randomUUID } from 'node:crypto';
+import type { ChunkPosition } from '@ragflux/shared/chunk';
 import { createId } from '@libs/shared/common';
 import { DocumentParseBusyError, type DocumentParseMessage } from '@libs/shared/queue/document-parse.js';
 import {
@@ -21,7 +22,7 @@ import {
 import { fileExtension, imageMimeType } from './file-kind.js';
 import { estimateTokens, splitText } from '../chunking/split-text.js';
 import { embeddingEndpoint, modelKey, visionEndpoint } from '../permission/model-endpoint.js';
-import { parseFile, type ParsedBlock } from './parse-file.js';
+import { parseFile, type ParsedBlock, type TextSegment } from './parse-file.js';
 
 const MAX_CHUNKS = 2000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -34,6 +35,7 @@ type DraftChunk = {
   pageNumber: number;
   elementType: 'text' | 'image';
   imageKey: string;
+  positions: ChunkPosition[];
   vector?: number[];
 };
 
@@ -188,12 +190,24 @@ async function splitChunks(deps: DocumentDeps, ctx: DocumentContext): Promise<St
   const chunks: DraftChunk[] = [];
   for (const block of ctx.blocks) {
     if (block.elementType === 'image') {
-      chunks.push({ content: '', pageNumber: block.pageNumber, elementType: 'image', imageKey: ctx.r2Key });
+      chunks.push({
+        content: '',
+        pageNumber: block.pageNumber,
+        elementType: 'image',
+        imageKey: ctx.r2Key,
+        positions: [],
+      });
       continue;
     }
     const parts = await splitText(loaded.dataset.chunkStrategy, block.text);
     for (const part of parts) {
-      chunks.push({ content: part, pageNumber: block.pageNumber, elementType: 'text', imageKey: '' });
+      chunks.push({
+        content: part.text,
+        pageNumber: block.pageNumber,
+        elementType: 'text',
+        imageKey: '',
+        positions: positionsForBlock(block, part.start, part.end),
+      });
     }
   }
   if (chunks.length === 0) {
@@ -311,6 +325,7 @@ async function persistChunks(deps: DocumentDeps, ctx: DocumentContext): Promise<
       imageKey: chunk.imageKey,
       elementType: chunk.elementType,
       pageNumber: chunk.pageNumber,
+      positions: chunk.positions,
       vector: chunk.vector ?? [],
     })),
   });
@@ -334,6 +349,48 @@ async function haltIfNeeded(
     return null;
   }
   return gate === 'cancel' ? 'cancel' : 'done';
+}
+
+/** 把一个分块映射成定位矩形。PDF 用片段矩形，非 PDF 文本把字符区间映射成整条垂直带。每个矩形都带页码。
+ * @param block 解析块
+ * @param start 分块在块文本里的字符起点
+ * @param end 分块在块文本里的字符终点
+ * @returns 定位矩形列表
+ */
+function positionsForBlock(block: ParsedBlock, start: number, end: number): ChunkPosition[] {
+  if (block.segments) {
+    return positionsForSegments(block.segments, start, end, block.pageNumber);
+  }
+  if (block.text.length === 0 || end <= start) {
+    return [];
+  }
+  return [[block.pageNumber, 0, 1, start / block.text.length, end / block.text.length]];
+}
+
+/** 收集与分块区间重叠的片段矩形，同一行的片段合并成一条矩形。
+ * @param segments 页内片段
+ * @param start 分块字符起点
+ * @param end 分块字符终点
+ * @param pageNumber 片段所在页码
+ * @returns 合并后的定位矩形
+ */
+function positionsForSegments(segments: TextSegment[], start: number, end: number, pageNumber: number): ChunkPosition[] {
+  const positions: ChunkPosition[] = [];
+  for (const segment of segments) {
+    if (segment.end <= start || segment.start >= end) {
+      continue;
+    }
+    const previous = positions[positions.length - 1];
+    if (previous && segment.top < previous[4] && segment.bottom > previous[3]) {
+      previous[1] = Math.min(previous[1], segment.left);
+      previous[2] = Math.max(previous[2], segment.right);
+      previous[3] = Math.min(previous[3], segment.top);
+      previous[4] = Math.max(previous[4], segment.bottom);
+    } else {
+      positions.push([pageNumber, segment.left, segment.right, segment.top, segment.bottom]);
+    }
+  }
+  return positions;
 }
 
 /** 把异常收成可以写进文档状态的短句。未识别的错误不把第三方原文返回出去。

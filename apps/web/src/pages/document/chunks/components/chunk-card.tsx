@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { ChunkView } from '@ragflux/shared/chunk';
 import { Badge, Button, Checkbox, Group, Paper, Switch, Text, Typography } from '@mantine/core';
 import { renderMarkdown } from '@/utils/markdown';
@@ -17,10 +18,13 @@ interface ChunkCardProps {
   selected: boolean;
   open: boolean;
   canExpand: boolean;
+  highlighted?: boolean;
+  highlightRef?: Ref<HTMLDivElement>;
   onSelect: () => void;
   onToggleOpen: () => void;
   onEdit: () => void;
   onToggleEnabled: () => void;
+  onLocate: () => void;
 }
 
 export function ChunkCard({
@@ -28,16 +32,33 @@ export function ChunkCard({
   selected,
   open,
   canExpand = true,
+  highlighted = false,
+  highlightRef,
   onSelect,
   onToggleOpen,
   onEdit,
   onToggleEnabled,
+  onLocate,
 }: ChunkCardProps) {
   const structured = chunk.elementType !== 'text';
   const expandable = canExpand && !structured;
 
   return (
-    <Paper withBorder p="md" style={{ opacity: chunk.enabled ? 1 : 0.6 }}>
+    <Paper
+      withBorder
+      p="md"
+      ref={highlightRef}
+      style={{
+        opacity: chunk.enabled ? 1 : 0.6,
+        ...(highlighted
+          ? {
+              borderColor: 'var(--mantine-color-blue-4)',
+              backgroundColor: 'var(--mantine-color-blue-light)',
+              boxShadow: 'inset 3px 0 0 var(--mantine-color-blue-filled)',
+            }
+          : undefined),
+      }}
+    >
       <Group wrap="nowrap" gap="sm">
         <Checkbox checked={selected} onChange={onSelect} aria-label="选择分块" />
         <Badge variant="light" color="gray">
@@ -73,11 +94,12 @@ export function ChunkCard({
         />
       </Group>
       <Typography
-        className="md-body"
+        className="md-body cursor-pointer"
         mt="sm"
         mah={open ? undefined : 72}
         style={{ overflow: open ? undefined : 'hidden', cursor: expandable ? 'pointer' : undefined }}
         onClick={() => {
+          if (chunk.elementType === 'text') onLocate();
           if (expandable) onToggleOpen();
         }}
         dangerouslySetInnerHTML={{ __html: renderMarkdown(chunk.content) }}
