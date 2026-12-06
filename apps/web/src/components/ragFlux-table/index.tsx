@@ -1,7 +1,8 @@
 import { Box, Center, Flex, ScrollArea, Table, type ScrollAreaProps, type TableProps } from '@mantine/core';
 import type { CSSProperties, ReactNode } from 'react';
 import { InfoPopover } from '@/components/InfoPopover';
-import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
+import { RagFluxTableSkeleton } from '@/components/RagFluxSkeleton';
+import { RagFluxEmptyState, RagFluxFailedState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
 
 export type RagFluxColumnAlign = 'left' | 'center' | 'right';
@@ -102,9 +103,11 @@ export function RagFluxTable<T>({
           horizontalSpacing={0}
           verticalSpacing={0}
           highlightOnHover
+          aria-busy={loading}
           className="shrink-0"
           styles={tableStyles}
         >
+          {loading && <Table.Caption className="sr-only">表格内容加载中</Table.Caption>}
           <Table.Thead bg="var(--table-header-bg)">
             <Table.Tr>
               {preparedColumns.map((column) => (
@@ -122,37 +125,35 @@ export function RagFluxTable<T>({
             </Table.Tr>
           </Table.Thead>
 
-          {showData && (
+          {(showData || loading) && (
             <Table.Tbody>
-              {data.map((record, index) => (
-                <Table.Tr key={rowKey(record)}>
-                  {preparedColumns.map((column) => {
-                    const raw = record[column.key as keyof T];
-                    return (
-                      <Table.Td
-                        key={column.key}
-                        title={column.render ? undefined : String(raw ?? '')}
-                        style={column.cellStyle}
-                      >
-                        {column.render ? column.render(record, index) : String(raw ?? '-')}
-                      </Table.Td>
-                    );
-                  })}
-                </Table.Tr>
-              ))}
+              {loading ? (
+                <RagFluxTableSkeleton columns={preparedColumns.length} />
+              ) : (
+                data.map((record, index) => (
+                  <Table.Tr key={rowKey(record)}>
+                    {preparedColumns.map((column) => {
+                      const raw = record[column.key as keyof T];
+                      return (
+                        <Table.Td
+                          key={column.key}
+                          title={column.render ? undefined : String(raw ?? '')}
+                          style={column.cellStyle}
+                        >
+                          {column.render ? column.render(record, index) : String(raw ?? '-')}
+                        </Table.Td>
+                      );
+                    })}
+                  </Table.Tr>
+                ))
+              )}
             </Table.Tbody>
           )}
         </Table>
 
-        {!showData && (
+        {!showData && !loading && (
           <Center flex={1} mih={0} w="100%">
-            {loading ? (
-              <RagFluxLoadingState />
-            ) : failed ? (
-              <RagFluxFailedState description={failedText} />
-            ) : (
-              <RagFluxEmptyState description={emptyText} />
-            )}
+            {failed ? <RagFluxFailedState description={failedText} /> : <RagFluxEmptyState description={emptyText} />}
           </Center>
         )}
       </ScrollArea>

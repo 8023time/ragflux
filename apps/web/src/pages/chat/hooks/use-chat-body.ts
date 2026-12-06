@@ -125,7 +125,7 @@ export function useChatBody() {
   const { hasEmptySession, setSessionName, replaceNewSession, newSessions } = useChatSession();
   const reloadSessions = useReloadSessionList();
   const { createSession } = useCreateSession();
-  const { data: messagesResult } = useFetchSessionMessages();
+  const { data: messagesResult, loading: messagesLoading } = useFetchSessionMessages();
   const { streaming, send: streamSend, stop } = useChatStream();
 
   const [state, dispatch] = useReducer(chatMessagesReducer, sessionId, (id) => ({
@@ -163,6 +163,8 @@ export function useChatBody() {
 
   const canSend = Boolean(datasetId) && !streaming;
   const started = messages.length > 0;
+  const historyLoading =
+    Boolean(sessionId) && !isNew && messagesLoading && messagesResult === undefined && state.messages.length === 0;
   const streamingId = streaming ? state.streaming?.id : undefined;
 
   /** 临时编号只用于展示。发送时创建后端会话，返回正式编号，由发送流程再替换地址栏。 */
@@ -245,6 +247,7 @@ export function useChatBody() {
     streaming,
     canSend,
     started,
+    historyLoading,
     streamingId,
     listKey: state.sessionId ?? '',
     send,

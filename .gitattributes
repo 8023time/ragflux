@@ -1,2 +1,4 @@
 * text=auto
 * core.ignorecase=false
+*.sh text eol=lf
+.github/workflows/*.yml text eol=lf

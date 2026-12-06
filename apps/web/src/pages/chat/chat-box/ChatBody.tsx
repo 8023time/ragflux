@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { Virtuoso } from 'react-virtuoso';
 import { MessageInput } from '@/components/message-input';
 import { RagFluxAvatar } from '@/components/RagFluxAvatar';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
 import { RagFluxEmptyState } from '@/components/RagFluxState';
 import message from '@/components/ui/message';
 import { MessageType } from '@/constants/chat';
@@ -111,7 +112,7 @@ const AssistantMarkdown = memo(function AssistantMarkdown({
 
 export function ChatBody() {
   const { datasetName } = useGetChatSearchParams();
-  const { messages, streaming, canSend, started, streamingId, listKey, send, stop } = useChatBody();
+  const { messages, streaming, canSend, started, historyLoading, streamingId, listKey, send, stop } = useChatBody();
   const [hover, setHover] = useState<CitationHover | null>(null);
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
 
@@ -122,7 +123,9 @@ export function ChatBody() {
   return (
     <Stack flex={1} gap={0} mih={0}>
       <Box flex={1} mih={0}>
-        {started ? (
+        {historyLoading ? (
+          <RagFluxSkeleton variant="messages" label="会话加载中" />
+        ) : started ? (
           <ScrollArea
             h="100%"
             viewportRef={setScrollParent}

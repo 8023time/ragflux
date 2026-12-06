@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router';
 import { Box, Center, Flex, ScrollArea } from '@mantine/core';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { CardContainer } from '@/components/CardContainer';
-import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
+import { RagFluxEmptyState, RagFluxFailedState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
 import { useDeleteDataset } from '@/hooks/use-dataset-request';
 import { DatasetItem } from './components/DatasetItem';
@@ -36,7 +37,11 @@ export function DatasetList() {
           },
         }}
       >
-        {!loading && !failed && !isEmpty ? (
+        {loading ? (
+          <Box px="xl" pb="xl">
+            <RagFluxSkeleton variant="cards" label="知识库加载中" />
+          </Box>
+        ) : !failed && !isEmpty ? (
           <Box px="xl" pb="xl">
             <CardContainer>
               {datasetsList.map((dataset) => (
@@ -59,9 +64,7 @@ export function DatasetList() {
           </Box>
         ) : (
           <Center flex={1} mih={0} w="100%">
-            {loading ? (
-              <RagFluxLoadingState />
-            ) : failed ? (
+            {failed ? (
               <RagFluxFailedState description="加载知识库失败" />
             ) : (
               <RagFluxEmptyState description="还没有知识库，点击右上角新建" />

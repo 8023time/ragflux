@@ -4,16 +4,18 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { CitationView, MessageView, SessionView } from '@ragflux/shared/session';
 import { ResponseService } from '@libs/shared/common';
-import { DatasetRepository } from '../dataset/dataset.repository.js';
+import { DatasetService } from '@app/api/dataset/dataset.service.js';
 import type { CreateSessionDto } from './dto/create-session.dto.js';
 import type { UpdateSessionDto } from './dto/update-session.dto.js';
-import { SessionRepository } from './session.repository.js';
+import { SessionRepository, type CitationInput } from './session.repository.js';
+
+export type { CitationInput };
 
 @Injectable()
 export class SessionService {
   constructor(
     private readonly sessions: SessionRepository,
-    private readonly datasets: DatasetRepository,
+    private readonly datasets: DatasetService,
     private readonly responseService: ResponseService,
   ) {}
 
@@ -24,7 +26,7 @@ export class SessionService {
    */
   async list(userId: string, datasetId?: string) {
     if (datasetId !== undefined) {
-      const dataset = await this.datasets.findByUser(userId, datasetId);
+      const dataset = await this.datasets.findOwned(userId, datasetId);
       if (!dataset) {
         throw new NotFoundException('知识库不存在');
       }
@@ -39,7 +41,7 @@ export class SessionService {
    * @returns 新建的会话响应
    */
   async create(userId: string, body: CreateSessionDto) {
-    const dataset = await this.datasets.findByUser(userId, body.datasetId);
+    const dataset = await this.datasets.findOwned(userId, body.datasetId);
     if (!dataset) {
       throw new NotFoundException('知识库不存在');
     }
@@ -118,6 +120,51 @@ export class SessionService {
       citations: byMessage.get(row.id) ?? [],
     }));
     return this.responseService.success<MessageView[]>(data);
+  }
+
+  /** 查询当前用户的会话。不存在时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @param sessionId 会话编号
+   * @returns 会话记录，不存在时返回 null
+   */
+  findOwned(userId: string, sessionId: string) {
+    return this.sessions.findByUser(userId, sessionId);
+  }
+
+  /** 按时间顺序列出会话消息。不校验归属，调用方须先确认会话属于当前用户。
+   * @param sessionId 会话编号
+   * @returns 消息列表
+   */
+  listHistory(sessionId: string) {
+    return this.sessions.listMessages(sessionId);
+  }
+
+  /** 写入一条会话消息。不校验归属，调用方须先确认会话属于当前用户。
+   * @param data 会话编号、角色和正文
+   * @returns 新建的消息
+   */
+  appendMessage(data: { sessionId: string; role: string; content: string }) {
+    return this.sessions.createMessage(data);
+  }
+
+  /** 修改当前用户的会话标题。会话不存在时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @param sessionId 会话编号
+   * @param title 新标题
+   * @returns 更新后的会话，不存在时返回 null
+   */
+  renameOwned(userId: string, sessionId: string, title: string) {
+    return this.sessions.updateTitle(userId, sessionId, title);
+  }
+
+  /** 写入助手消息和引用。不校验归属，调用方须先确认会话属于当前用户。
+   * @param sessionId 会话编号
+   * @param content 助手消息正文
+   * @param citations 引用快照
+   * @returns 新建的助手消息
+   */
+  appendAssistantMessage(sessionId: string, content: string, citations: CitationInput[]) {
+    return this.sessions.createAssistantMessage(sessionId, content, citations);
   }
 }
 

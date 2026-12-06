@@ -2,6 +2,7 @@ import { ActionIcon, Group, ScrollArea, Select, Stack } from '@mantine/core';
 import { CheckCheck, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
 import { RagFluxEmptyState } from '@/components/RagFluxState';
 import { useDeleteSession, useFetchSessionList, useRenameSession } from '@/hooks/use-chat-request';
 import { useFetchAllDatasets } from '@/hooks/use-dataset-request';
@@ -34,8 +35,9 @@ export function SessionSidebar() {
   const [pendingIds, setPendingIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [trackedDatasetId, setTrackedDatasetId] = useState(datasetId);
-  const { data: sessionResult } = useFetchSessionList();
+  const { data: sessionResult, loading: sessionsLoading } = useFetchSessionList();
   const sessions = useMemo(() => sessionResult?.data ?? [], [sessionResult?.data]);
+  const sessionsPending = Boolean(datasetId) && sessionsLoading && sessionResult === undefined;
   const persistedSessions = useMemo(
     () => sessions.filter((item) => item.status === 1 && item.datasetId === datasetId),
     [sessions, datasetId],
@@ -283,20 +285,26 @@ export function SessionSidebar() {
         </Group>
       </Stack>
       <ScrollArea flex={1} px="xs" style={{ '--scrollarea-scrollbar-size': '8px' }}>
-        {visibleSessions.length === 0 && <RagFluxEmptyState description="暂无会话，发送问题即自动创建" />}
-        {visibleSessions.map((session) => (
-          <SessionItem
-            key={session.id}
-            session={session}
-            selecting={selecting}
-            selected={selectedIds.has(session.id)}
-            active={!selecting && session.id === sessionId}
-            onSelect={() => selectSession(session.id)}
-            onToggleSelected={() => toggleSelected(session.id)}
-            onDelete={() => setPendingIds([session.id])}
-            onRename={(title) => renameOne(session, title)}
-          />
-        ))}
+        {sessionsPending ? (
+          <RagFluxSkeleton variant="sessions" label="会话加载中" />
+        ) : (
+          <>
+            {visibleSessions.length === 0 && <RagFluxEmptyState description="暂无会话，发送问题即自动创建" />}
+            {visibleSessions.map((session) => (
+              <SessionItem
+                key={session.id}
+                session={session}
+                selecting={selecting}
+                selected={selectedIds.has(session.id)}
+                active={!selecting && session.id === sessionId}
+                onSelect={() => selectSession(session.id)}
+                onToggleSelected={() => toggleSelected(session.id)}
+                onDelete={() => setPendingIds([session.id])}
+                onRename={(title) => renameOne(session, title)}
+              />
+            ))}
+          </>
+        )}
       </ScrollArea>
       <ConfirmModal
         open={pendingIds.length > 0}

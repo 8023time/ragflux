@@ -139,9 +139,7 @@ export class SessionRepository implements OnModuleInit {
     const sessions = await this.listByUser(userId, datasetId);
     const activeIds = sessions.filter((session) => session.status === 1).map((session) => session.id);
     if (activeIds.length === 0) return false;
-    const messages = await this.database.client.orm.public.Message.where((row) =>
-      row.sessionId.in(activeIds),
-    )
+    const messages = await this.database.client.orm.public.Message.where((row) => row.sessionId.in(activeIds))
       .select('sessionId')
       .all();
     const withMessages = new Set(messages.map((message) => message.sessionId));

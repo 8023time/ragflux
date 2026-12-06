@@ -1,6 +1,7 @@
 import { ScrollArea } from '@mantine/core';
 import { HeaderCard } from '@/components/header-card';
-import { RagFluxLoadingState, RagFluxEmptyState } from '@/components/RagFluxState';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
+import { RagFluxEmptyState } from '@/components/RagFluxState';
 import { useGetDatasetParams } from '@/hooks/use-dataset-params';
 import { useFetchDataset } from '@/hooks/use-dataset-request';
 import { SettingForm } from './SettingForm';
@@ -23,7 +24,7 @@ export default function SettingPage() {
           {dataset ? (
             <SettingForm key={dataset.id} dataset={dataset} />
           ) : loading ? (
-            <RagFluxLoadingState className="py-20" />
+            <RagFluxSkeleton variant="form" label="配置加载中" />
           ) : (
             <RagFluxEmptyState description="知识库不存在或已被删除" />
           )}

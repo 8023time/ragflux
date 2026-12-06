@@ -1,7 +1,6 @@
 import { IsInt, IsNotEmpty, IsString, Max, MaxLength, Min } from 'class-validator';
 import type { CreateUploadUrlRequest } from '@ragflux/shared/document';
-
-const MAX_BYTES = 32 * 1024 * 1024;
+import { MAX_BYTES } from '../helper/constants.js';
 
 export class CreateUploadUrlDto implements CreateUploadUrlRequest {
   @IsString({ message: '请输入文件名' })

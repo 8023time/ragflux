@@ -6,8 +6,7 @@ import { Injectable } from '@nestjs/common';
 import { createId } from '@libs/shared/common';
 import { DatabaseService } from '@libs/shared/database';
 import { DOCUMENT_PARSE_TOPIC } from '@libs/shared/queue/document-parse.js';
-
-const ACTIVE_STATUSES = ['pending', 'parsing', 'chunking', 'embedding'];
+import { ACTIVE_STATUSES } from './helper/constants.js';
 
 @Injectable()
 export class DocumentRepository {

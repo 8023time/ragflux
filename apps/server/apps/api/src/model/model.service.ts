@@ -5,18 +5,16 @@
  */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { ListModelRequest, ModelPage, ModelView, TestModelResult } from '@ragflux/shared/model';
+import type { ModelEndpoint } from '@libs/ai';
 import { ResponseService } from '@libs/shared/common';
 import { ChatService, EmbeddingService, VisionService } from '@libs/ai';
-import type { CreateChatModelDto } from './dto/create-chat-model.dto.js';
-import type { CreateEmbedModelDto } from './dto/create-embed-model.dto.js';
-import type { CreateVisionModelDto } from './dto/create-vision-model.dto.js';
-import type { TestChatModelDto } from './dto/test-chat-model.dto.js';
-import type { TestEmbedModelDto } from './dto/test-embed-model.dto.js';
-import type { TestVisionModelDto } from './dto/test-vision-model.dto.js';
-import type { UpdateChatModelDto } from './dto/update-chat-model.dto.js';
-import type { UpdateEmbedModelDto } from './dto/update-embed-model.dto.js';
-import type { UpdateVisionModelDto } from './dto/update-vision-model.dto.js';
+import type { CreateModelDto } from './dto/create-model.dto.js';
+import type { TestModelDto } from './dto/test-model.dto.js';
+import type { UpdateModelDto } from './dto/update-model.dto.js';
+import type { ModelKind } from './helper/model-kind.js';
 import { ModelRepository, type ModelPatch } from './model.repository.js';
+
+export { ModelKind } from './helper/model-kind.js';
 
 @Injectable()
 export class ModelService {
@@ -28,17 +26,18 @@ export class ModelService {
     private readonly vision: VisionService,
   ) {}
 
-  /** 分页列出当前用户的对话模型。
+  /** 分页列出当前用户指定用途的模型。不含密钥。
    * @param userId 当前用户编号
+   * @param kind 模型用途
    * @param query 页码与每页数量
-   * @returns 当前页模型与总数。不含密钥
+   * @returns 当前页模型与总数
    */
-  async listChat(userId: string, query: ListModelRequest) {
+  async list(userId: string, kind: ModelKind, query: ListModelRequest) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const [rows, total] = await Promise.all([
-      this.repository.listChat(userId, page, pageSize),
-      this.repository.countChat(userId),
+      this.repository.list(userId, kind, page, pageSize),
+      this.repository.count(userId, kind),
     ]);
     return this.responseService.success<ModelPage>({
       items: rows.map(toView),
@@ -48,53 +47,14 @@ export class ModelService {
     });
   }
 
-  /** 分页列出当前用户的嵌入模型。
+  /** 创建当前用户指定用途的模型。不含密钥。
    * @param userId 当前用户编号
-   * @param query 页码与每页数量
-   * @returns 当前页模型与总数。不含密钥
-   */
-  async listEmbed(userId: string, query: ListModelRequest) {
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 10;
-    const [rows, total] = await Promise.all([
-      this.repository.listEmbed(userId, page, pageSize),
-      this.repository.countEmbed(userId),
-    ]);
-    return this.responseService.success<ModelPage>({
-      items: rows.map(toView),
-      total: Number(total),
-      page,
-      pageSize,
-    });
-  }
-
-  /** 分页列出当前用户的视觉模型。
-   * @param userId 当前用户编号
-   * @param query 页码与每页数量
-   * @returns 当前页模型与总数。不含密钥
-   */
-  async listVision(userId: string, query: ListModelRequest) {
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 10;
-    const [rows, total] = await Promise.all([
-      this.repository.listVision(userId, page, pageSize),
-      this.repository.countVision(userId),
-    ]);
-    return this.responseService.success<ModelPage>({
-      items: rows.map(toView),
-      total: Number(total),
-      page,
-      pageSize,
-    });
-  }
-
-  /** 创建当前用户的对话模型。
-   * @param userId 当前用户编号
+   * @param kind 模型用途
    * @param body 模型请求体
-   * @returns 新建的模型。不含密钥
+   * @returns 新建的模型
    */
-  async createChat(userId: string, body: CreateChatModelDto) {
-    const row = await this.repository.createChat({
+  async create(userId: string, kind: ModelKind, body: CreateModelDto) {
+    const row = await this.repository.create(kind, {
       userId,
       name: body.name,
       modelId: body.modelId,
@@ -104,125 +64,36 @@ export class ModelService {
     return this.responseService.success<ModelView>(toView(row));
   }
 
-  /** 创建当前用户的嵌入模型。
+  /** 更新当前用户指定用途的模型。不含密钥。
+   * - 没有可更新字段时返回业务错误
+   * - 模型不存在或用途不匹配时抛出 NotFoundException
    * @param userId 当前用户编号
-   * @param body 模型请求体
-   * @returns 新建的模型。不含密钥
-   */
-  async createEmbed(userId: string, body: CreateEmbedModelDto) {
-    const row = await this.repository.createEmbed({
-      userId,
-      name: body.name,
-      modelId: body.modelId,
-      apiUrl: body.apiUrl,
-      apiKey: body.apiKey ?? '',
-    });
-    return this.responseService.success<ModelView>(toView(row));
-  }
-
-  /** 创建当前用户的视觉模型。
-   * @param userId 当前用户编号
-   * @param body 模型请求体
-   * @returns 新建的模型。不含密钥
-   */
-  async createVision(userId: string, body: CreateVisionModelDto) {
-    const row = await this.repository.createVision({
-      userId,
-      name: body.name,
-      modelId: body.modelId,
-      apiUrl: body.apiUrl,
-      apiKey: body.apiKey ?? '',
-    });
-    return this.responseService.success<ModelView>(toView(row));
-  }
-
-  /** 更新当前用户的对话模型。
-   * @param userId 当前用户编号
+   * @param kind 模型用途
    * @param id 模型编号
    * @param body 更新请求体
-   * @returns 更新后的模型响应
+   * @returns 更新后的模型
    */
-  async updateChat(userId: string, id: string, body: UpdateChatModelDto) {
+  async update(userId: string, kind: ModelKind, id: string, body: UpdateModelDto) {
     const patch = toPatch(body);
     if (!patch) {
       return this.responseService.error(null, '没有可更新的内容');
     }
-    const row = await this.repository.updateChat(userId, id, patch);
+    const row = await this.repository.update(userId, id, kind, patch);
     if (!row) {
       throw new NotFoundException('模型不存在');
     }
     return this.responseService.success<ModelView>(toView(row));
   }
 
-  /** 更新当前用户的嵌入模型。
+  /** 删除当前用户指定用途的模型。
+   * - 模型不存在或用途不匹配时抛出 NotFoundException
    * @param userId 当前用户编号
+   * @param kind 模型用途
    * @param id 模型编号
-   * @param body 更新请求体
-   * @returns 更新后的模型响应
+   * @returns null
    */
-  async updateEmbed(userId: string, id: string, body: UpdateEmbedModelDto) {
-    const patch = toPatch(body);
-    if (!patch) {
-      return this.responseService.error(null, '没有可更新的内容');
-    }
-    const row = await this.repository.updateEmbed(userId, id, patch);
-    if (!row) {
-      throw new NotFoundException('模型不存在');
-    }
-    return this.responseService.success<ModelView>(toView(row));
-  }
-
-  /** 更新当前用户的视觉模型。
-   * @param userId 当前用户编号
-   * @param id 模型编号
-   * @param body 更新请求体
-   * @returns 更新后的模型响应
-   */
-  async updateVision(userId: string, id: string, body: UpdateVisionModelDto) {
-    const patch = toPatch(body);
-    if (!patch) {
-      return this.responseService.error(null, '没有可更新的内容');
-    }
-    const row = await this.repository.updateVision(userId, id, patch);
-    if (!row) {
-      throw new NotFoundException('模型不存在');
-    }
-    return this.responseService.success<ModelView>(toView(row));
-  }
-
-  /** 删除当前用户的对话模型。
-   * @param userId 当前用户编号
-   * @param id 模型编号
-   * @returns 删除结果响应
-   */
-  async removeChat(userId: string, id: string) {
-    const deleted = await this.repository.deleteChat(userId, id);
-    if (!deleted) {
-      throw new NotFoundException('模型不存在');
-    }
-    return this.responseService.success<null>(null);
-  }
-
-  /** 删除当前用户的嵌入模型。
-   * @param userId 当前用户编号
-   * @param id 模型编号
-   * @returns 删除结果响应
-   */
-  async removeEmbed(userId: string, id: string) {
-    const deleted = await this.repository.deleteEmbed(userId, id);
-    if (!deleted) {
-      throw new NotFoundException('模型不存在');
-    }
-    return this.responseService.success<null>(null);
-  }
-
-  /** 删除当前用户的视觉模型。
-   * @param userId 当前用户编号
-   * @param id 模型编号
-   * @returns 删除结果响应
-   */
-  async removeVision(userId: string, id: string) {
-    const deleted = await this.repository.deleteVision(userId, id);
+  async remove(userId: string, kind: ModelKind, id: string) {
+    const deleted = await this.repository.remove(userId, id, kind);
     if (!deleted) {
       throw new NotFoundException('模型不存在');
     }
@@ -233,7 +104,7 @@ export class ModelService {
    * @param body 对话模型连接信息
    * @returns 连通性测试响应
    */
-  async testChat(body: TestChatModelDto) {
+  async testChat(body: TestModelDto) {
     try {
       await this.chat.testChat({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
     } catch (error) {
@@ -247,7 +118,7 @@ export class ModelService {
    * @param body 嵌入模型连接信息
    * @returns 连通性测试响应
    */
-  async testEmbed(body: TestEmbedModelDto) {
+  async testEmbed(body: TestModelDto) {
     try {
       await this.embedding.testEmbedding({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
     } catch (error) {
@@ -261,7 +132,7 @@ export class ModelService {
    * @param body 视觉模型连接信息
    * @returns 连通性测试响应
    */
-  async testVision(body: TestVisionModelDto) {
+  async testVision(body: TestModelDto) {
     try {
       await this.vision.testVision({ baseUrl: body.apiUrl, apiKey: body.apiKey, model: body.modelId });
     } catch (error) {
@@ -270,9 +141,49 @@ export class ModelService {
     const data: TestModelResult = { ok: true };
     return this.responseService.success<TestModelResult>(data);
   }
+
+  /** 查询当前用户的嵌入模型。不存在或用途不匹配时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @param id 模型编号
+   * @returns 模型记录，不存在时返回 null
+   */
+  findEmbed(userId: string, id: string) {
+    return this.repository.findEmbed(userId, id);
+  }
+
+  /** 查询当前用户的视觉模型。不存在或用途不匹配时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @param id 模型编号
+   * @returns 模型记录，不存在时返回 null
+   */
+  findVision(userId: string, id: string) {
+    return this.repository.findVision(userId, id);
+  }
+
+  /** 取出知识库绑定的嵌入模型地址。未绑定或没有密钥时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @param embedModelId 知识库上的嵌入模型编号
+   * @returns 模型地址，不可用时返回 null
+   */
+  async embedEndpoint(userId: string, embedModelId: string | null): Promise<ModelEndpoint | null> {
+    if (!embedModelId) return null;
+    const model = await this.repository.findEmbed(userId, embedModelId);
+    if (!model?.apiKey) return null;
+    return { baseUrl: model.apiUrl, apiKey: model.apiKey, model: model.modelId };
+  }
+
+  /** 取出当前用户最近添加的对话模型地址。没有可用模型时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @returns 模型地址，不可用时返回 null
+   */
+  async latestChatEndpoint(userId: string): Promise<ModelEndpoint | null> {
+    const model = await this.repository.findLatestChat(userId);
+    if (!model?.apiKey) return null;
+    return { baseUrl: model.apiUrl, apiKey: model.apiKey, model: model.modelId };
+  }
 }
 
-function toPatch(body: UpdateChatModelDto | UpdateEmbedModelDto | UpdateVisionModelDto): ModelPatch | null {
+function toPatch(body: UpdateModelDto): ModelPatch | null {
   const patch: ModelPatch = {};
   if (body.name !== undefined) {
     patch.name = body.name;

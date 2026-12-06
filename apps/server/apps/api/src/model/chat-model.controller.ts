@@ -5,10 +5,11 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuard
 import type { Request } from 'express';
 import { ParseIdPipe } from '@libs/shared/common';
 import { AuthGuard } from '@libs/shared/auth';
-import { CreateChatModelDto } from './dto/create-chat-model.dto.js';
-import { ListChatModelDto } from './dto/list-chat-model.dto.js';
-import { UpdateChatModelDto } from './dto/update-chat-model.dto.js';
-import { ModelService } from './model.service.js';
+import { CreateModelDto } from './dto/create-model.dto.js';
+import { ListModelDto } from './dto/list-model.dto.js';
+import { TestModelDto } from './dto/test-model.dto.js';
+import { UpdateModelDto } from './dto/update-model.dto.js';
+import { ModelKind, ModelService } from './model.service.js';
 
 @Controller('chat-models')
 @UseGuards(AuthGuard)
@@ -16,22 +17,27 @@ export class ChatModelController {
   constructor(private readonly modelService: ModelService) {}
 
   @Get()
-  list(@Req() req: Request, @Query() query: ListChatModelDto) {
-    return this.modelService.listChat(req.user.userId, query);
+  list(@Req() req: Request, @Query() query: ListModelDto) {
+    return this.modelService.list(req.user.userId, ModelKind.Chat, query);
   }
 
   @Post()
-  create(@Req() req: Request, @Body() body: CreateChatModelDto) {
-    return this.modelService.createChat(req.user.userId, body);
+  create(@Req() req: Request, @Body() body: CreateModelDto) {
+    return this.modelService.create(req.user.userId, ModelKind.Chat, body);
+  }
+
+  @Post('test')
+  test(@Body() body: TestModelDto) {
+    return this.modelService.testChat(body);
   }
 
   @Patch(':id')
-  update(@Req() req: Request, @Param('id', ParseIdPipe) id: string, @Body() body: UpdateChatModelDto) {
-    return this.modelService.updateChat(req.user.userId, id, body);
+  update(@Req() req: Request, @Param('id', ParseIdPipe) id: string, @Body() body: UpdateModelDto) {
+    return this.modelService.update(req.user.userId, ModelKind.Chat, id, body);
   }
 
   @Delete(':id')
   remove(@Req() req: Request, @Param('id', ParseIdPipe) id: string) {
-    return this.modelService.removeChat(req.user.userId, id);
+    return this.modelService.remove(req.user.userId, ModelKind.Chat, id);
   }
 }

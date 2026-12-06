@@ -1,4 +1,5 @@
-# 启动：docker compose -f docker-compose.prod.yml up -d --build
+# 线上使用 GHCR 镜像，由 Release 设置 RAGFLUX_WEB_IMAGE、RAGFLUX_SERVER_IMAGE 后执行 scripts/deploy.sh。
+# 本机没有镜像仓库时仍可构建：docker compose -f docker-compose.prod.yml up -d --build
 # 环境变量来自 apps/server/.env.prod。模板是 apps/server/.env.example。
 # 容器内 NODE_ENV=production，后端进程也只读取 .env.prod。
 # 后端也在 compose 网络里，DB_HOST、REDIS_HOST 写 postgres、redis，RABBITMQ_URL 的主机写 rabbitmq。
@@ -70,6 +71,7 @@ services:
 
   # 前端 web。镜像内的 nginx 直接托管构建产物，监听 80
   web:
+    image: ${RAGFLUX_WEB_IMAGE:-ghcr.io/8023time/ragflux-web:main}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -82,6 +84,7 @@ services:
 
   # 后端 server
   server:
+    image: ${RAGFLUX_SERVER_IMAGE:-ghcr.io/8023time/ragflux-server:main}
     build:
       context: .
       dockerfile: apps/server/Dockerfile

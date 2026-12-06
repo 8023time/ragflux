@@ -1,7 +1,7 @@
 import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import type { CreateModelRequest } from '@ragflux/shared/model';
 
-export class CreateVisionModelDto implements CreateModelRequest {
+export class CreateModelDto implements CreateModelRequest {
   @IsString({ message: '请输入名称' })
   @IsNotEmpty({ message: '请输入名称' })
   @MaxLength(100, { message: '名称过长' })

@@ -11,7 +11,7 @@ const userService = {
    * @returns {ApiResponse<null>} null
    */
   sendCode: (body: SendCodeRequest): Promise<ApiResponse<null>> =>
-    request.post<null, ApiResponse<null>>(apiPaths.auth.sendCode, body, { skipAuth: true }),
+    request.post<null, ApiResponse<null>>(apiPaths.user.sendCode, body, { skipAuth: true }),
 
   /**
    * 使用邮箱验证码登录
@@ -21,19 +21,19 @@ const userService = {
    * @returns {ApiResponse<LoginResponse>} 用户信息与访问令牌
    */
   login: (body: LoginRequest): Promise<ApiResponse<LoginResponse>> =>
-    request.post<LoginResponse, ApiResponse<LoginResponse>>(apiPaths.auth.login, body, { skipAuth: true }),
+    request.post<LoginResponse, ApiResponse<LoginResponse>>(apiPaths.user.login, body, { skipAuth: true }),
 
   /**
    * 退出登录并清除服务端刷新令牌 Cookie
    * @returns {ApiResponse<null>} null
    */
-  logout: (): Promise<ApiResponse<null>> => request.post<null, ApiResponse<null>>(apiPaths.auth.logout, null),
+  logout: (): Promise<ApiResponse<null>> => request.post<null, ApiResponse<null>>(apiPaths.user.logout, null),
 
   /**
    * 获取当前登录用户信息
    * @returns {ApiResponse<AuthUser>} 用户信息
    */
-  me: (): Promise<ApiResponse<AuthUser>> => request.get<AuthUser, ApiResponse<AuthUser>>(apiPaths.auth.me),
+  me: (): Promise<ApiResponse<AuthUser>> => request.get<AuthUser, ApiResponse<AuthUser>>(apiPaths.user.me),
 
   /**
    * 使用 Cookie 中的刷新令牌换取新的访问令牌
@@ -42,7 +42,7 @@ const userService = {
    * @returns {ApiResponse<RefreshResponse>} 访问令牌
    */
   refresh: (): Promise<ApiResponse<RefreshResponse>> =>
-    request.post<RefreshResponse, ApiResponse<RefreshResponse>>(apiPaths.auth.refresh, null, {
+    request.post<RefreshResponse, ApiResponse<RefreshResponse>>(apiPaths.user.refresh, null, {
       skipAuth: true,
       skipGlobalErrorToast: true,
     }),

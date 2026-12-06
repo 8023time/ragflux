@@ -19,7 +19,7 @@ const modelService = {
    * @returns {ApiResponse<ModelPage>} 当前页对话模型与总数
    */
   listChat: (query: ListModelRequest = {}): Promise<ApiResponse<ModelPage>> =>
-    request.get<ModelPage, ApiResponse<ModelPage>>(apiPaths.chatModels.list, { params: query }),
+    request.get<ModelPage, ApiResponse<ModelPage>>(apiPaths.model.chat.list, { params: query }),
 
   /**
    * 创建对话模型
@@ -27,7 +27,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 新建的对话模型
    */
   createChat: (body: CreateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.chatModels.create, body),
+    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.model.chat.create, body),
 
   /**
    * 更新对话模型
@@ -37,7 +37,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 更新后的对话模型
    */
   updateChat: (id: string, body: UpdateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.patch<ModelView, ApiResponse<ModelView>>(apiPaths.chatModels.update(id), body),
+    request.patch<ModelView, ApiResponse<ModelView>>(apiPaths.model.chat.update(id), body),
 
   /**
    * 删除对话模型
@@ -45,7 +45,7 @@ const modelService = {
    * @returns {ApiResponse<null>} null
    */
   deleteChat: (id: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.chatModels.delete(id)),
+    request.delete<null, ApiResponse<null>>(apiPaths.model.chat.delete(id)),
 
   /**
    * 分页列出当前用户的嵌入模型
@@ -54,7 +54,7 @@ const modelService = {
    * @returns {ApiResponse<ModelPage>} 当前页嵌入模型与总数
    */
   listEmbed: (query: ListModelRequest = {}): Promise<ApiResponse<ModelPage>> =>
-    request.get<ModelPage, ApiResponse<ModelPage>>(apiPaths.embedModels.list, { params: query }),
+    request.get<ModelPage, ApiResponse<ModelPage>>(apiPaths.model.embed.list, { params: query }),
 
   /**
    * 创建嵌入模型
@@ -62,7 +62,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 新建的嵌入模型
    */
   createEmbed: (body: CreateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.embedModels.create, body),
+    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.model.embed.create, body),
 
   /**
    * 更新嵌入模型
@@ -72,7 +72,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 更新后的嵌入模型
    */
   updateEmbed: (id: string, body: UpdateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.patch<ModelView, ApiResponse<ModelView>>(apiPaths.embedModels.update(id), body),
+    request.patch<ModelView, ApiResponse<ModelView>>(apiPaths.model.embed.update(id), body),
 
   /**
    * 删除嵌入模型
@@ -80,7 +80,7 @@ const modelService = {
    * @returns {ApiResponse<null>} null
    */
   deleteEmbed: (id: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.embedModels.delete(id)),
+    request.delete<null, ApiResponse<null>>(apiPaths.model.embed.delete(id)),
 
   /**
    * 分页列出当前用户的视觉模型
@@ -89,7 +89,7 @@ const modelService = {
    * @returns {ApiResponse<ModelPage>} 当前页视觉模型与总数
    */
   listVision: (query: ListModelRequest = {}): Promise<ApiResponse<ModelPage>> =>
-    request.get<ModelPage, ApiResponse<ModelPage>>(apiPaths.visionModels.list, { params: query }),
+    request.get<ModelPage, ApiResponse<ModelPage>>(apiPaths.model.vision.list, { params: query }),
 
   /**
    * 创建视觉模型
@@ -97,7 +97,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 新建的视觉模型
    */
   createVision: (body: CreateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.visionModels.create, body),
+    request.post<ModelView, ApiResponse<ModelView>>(apiPaths.model.vision.create, body),
 
   /**
    * 更新视觉模型
@@ -107,7 +107,7 @@ const modelService = {
    * @returns {ApiResponse<ModelView>} 更新后的视觉模型
    */
   updateVision: (id: string, body: UpdateModelRequest): Promise<ApiResponse<ModelView>> =>
-    request.patch<ModelView, ApiResponse<ModelView>>(apiPaths.visionModels.update(id), body),
+    request.patch<ModelView, ApiResponse<ModelView>>(apiPaths.model.vision.update(id), body),
 
   /**
    * 删除视觉模型
@@ -115,7 +115,7 @@ const modelService = {
    * @returns {ApiResponse<null>} null
    */
   deleteVision: (id: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.visionModels.delete(id)),
+    request.delete<null, ApiResponse<null>>(apiPaths.model.vision.delete(id)),
 
   /**
    * 使用未保存的连接信息测试对话模型连通性
@@ -123,7 +123,7 @@ const modelService = {
    * @returns {ApiResponse<TestModelResult>} 连通性测试结果
    */
   testChat: (body: TestModelRequest): Promise<ApiResponse<TestModelResult>> =>
-    request.post<TestModelResult, ApiResponse<TestModelResult>>(apiPaths.models.testChat, body),
+    request.post<TestModelResult, ApiResponse<TestModelResult>>(apiPaths.model.chat.test, body),
 
   /**
    * 使用未保存的连接信息测试嵌入模型连通性
@@ -131,7 +131,7 @@ const modelService = {
    * @returns {ApiResponse<TestModelResult>} 连通性测试结果
    */
   testEmbed: (body: TestModelRequest): Promise<ApiResponse<TestModelResult>> =>
-    request.post<TestModelResult, ApiResponse<TestModelResult>>(apiPaths.models.testEmbed, body),
+    request.post<TestModelResult, ApiResponse<TestModelResult>>(apiPaths.model.embed.test, body),
 
   /**
    * 使用未保存的连接信息测试视觉模型连通性
@@ -139,7 +139,7 @@ const modelService = {
    * @returns {ApiResponse<TestModelResult>} 连通性测试结果
    */
   testVision: (body: TestModelRequest): Promise<ApiResponse<TestModelResult>> =>
-    request.post<TestModelResult, ApiResponse<TestModelResult>>(apiPaths.models.testVision, body),
+    request.post<TestModelResult, ApiResponse<TestModelResult>>(apiPaths.model.vision.test, body),
 };
 
 export default modelService;

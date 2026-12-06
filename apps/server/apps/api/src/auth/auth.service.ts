@@ -11,31 +11,16 @@ import type { AuthUser, LoginResponse, RefreshResponse } from '@ragflux/shared/a
 import { AuthRepository, type UserRow } from './auth.repository.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { SendCodeDto } from './dto/send-code.dto.js';
+import {
+  CODE_ATTEMPTS_LIMIT,
+  CODE_TTL_SECONDS,
+  REFRESH_MAX_AGE_MS,
+  RESEND_COOLDOWN_SECONDS,
+  SEND_CODE_HOURLY_LIMIT,
+  SEND_CODE_HOURLY_WINDOW_SECONDS,
+  RedisKeys,
+} from './helper/constants.js';
 import { clearRefreshTokenCookie, readRefreshToken, setRefreshTokenCookie } from './helper/refresh-token.cookie.js';
-
-/** 验证码 TTL */
-const CODE_TTL_SECONDS = 5 * 60;
-/** 验证码冷却期 */
-const RESEND_COOLDOWN_SECONDS = 60;
-/** 验证码失败次数上限 */
-const CODE_ATTEMPTS_LIMIT = 5;
-/** 发送验证码次数上限 */
-const SEND_CODE_HOURLY_LIMIT = 10;
-/** 发送验证码次数上线时间窗口 */
-const SEND_CODE_HOURLY_WINDOW_SECONDS = 60 * 60;
-/** 刷新 token 最大年龄 */
-const REFRESH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-
-const RedisKeys = {
-  /** 验证码 */
-  code: (email: string) => `auth:code:${email}`,
-  /** 验证码冷却期 */
-  cooldown: (email: string) => `auth:code:cooldown:${email}`,
-  /** 验证码失败次数 */
-  attempts: (email: string) => `auth:code:attempts:${email}`,
-  /** 发送验证码次数 */
-  sendCodeRate: (email: string) => `auth:code:rate:${email}`,
-};
 
 @Injectable()
 export class AuthService {

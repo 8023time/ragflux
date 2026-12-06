@@ -6,15 +6,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { RetrievalTestPage } from '@ragflux/shared/retrieval';
 import { ResponseService } from '@libs/shared/common';
 import { RagService } from '@libs/rag';
-import { DatasetRepository } from '../dataset/dataset.repository.js';
-import { ModelRepository } from '../model/model.repository.js';
+import { DatasetService } from '@app/api/dataset/dataset.service.js';
+import { ModelService } from '@app/api/model/model.service.js';
 import type { RetrievalTestDto } from './dto/retrieval-test.dto.js';
 
 @Injectable()
 export class RetrievalService {
   constructor(
-    private readonly datasets: DatasetRepository,
-    private readonly models: ModelRepository,
+    private readonly datasets: DatasetService,
+    private readonly models: ModelService,
     private readonly engine: RagService,
     private readonly responseService: ResponseService,
   ) {}
@@ -25,11 +25,11 @@ export class RetrievalService {
    * @returns 检索命中结果响应
    */
   async test(userId: string, body: RetrievalTestDto) {
-    const dataset = await this.datasets.findByUser(userId, body.datasetId);
+    const dataset = await this.datasets.findOwned(userId, body.datasetId);
     if (!dataset) {
       throw new NotFoundException('知识库不存在');
     }
-    const endpoint = dataset.embedModelId ? await this.userEmbedEndpoint(userId, dataset.embedModelId) : null;
+    const endpoint = await this.models.embedEndpoint(userId, dataset.embedModelId);
     if (!endpoint) {
       return this.responseService.error(null, '请先为知识库绑定嵌入模型');
     }
@@ -52,13 +52,5 @@ export class RetrievalService {
     } catch (error) {
       return this.responseService.error(null, error instanceof Error ? error.message : '嵌入模型调用失败');
     }
-  }
-
-  private async userEmbedEndpoint(userId: string, embedModelId: string) {
-    const model = await this.models.findEmbed(userId, embedModelId);
-    if (!model || !model.apiKey) {
-      return null;
-    }
-    return { baseUrl: model.apiUrl, apiKey: model.apiKey, model: model.modelId };
   }
 }

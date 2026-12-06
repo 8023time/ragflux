@@ -16,15 +16,14 @@ import {
 } from '@libs/rag';
 import { RedisService } from '@libs/shared/redis';
 import { StorageService } from '@libs/shared/storage';
-import { DatasetRepository } from '../dataset/dataset.repository.js';
+import { DatasetService } from '@app/api/dataset/dataset.service.js';
 import type { BatchDocumentStatusDto } from './dto/batch-document-status.dto.js';
 import type { CreateUploadUrlDto } from './dto/create-upload-url.dto.js';
 import type { RegisterDocumentDto } from './dto/register-document.dto.js';
 import type { UpdateDocumentDto } from './dto/update-document.dto.js';
 import { DocumentRepository } from './document.repository.js';
+import { LINK_EXPIRES_SECONDS } from './helper/constants.js';
 import { isUserObjectKey, safeFileName, userDocumentPrefix } from './helper/object-key.js';
-
-const LINK_EXPIRES_SECONDS = 300;
 
 type DocumentRow = {
   id: string;
@@ -46,7 +45,7 @@ export class DocumentService {
 
   constructor(
     private readonly documents: DocumentRepository,
-    private readonly datasets: DatasetRepository,
+    private readonly datasets: DatasetService,
     private readonly storage: StorageService,
     private readonly redis: RedisService,
     private readonly responseService: ResponseService,
@@ -82,7 +81,7 @@ export class DocumentService {
    * @returns 文档列表响应
    */
   async list(userId: string, datasetId: string) {
-    const dataset = await this.datasets.findByUser(userId, datasetId);
+    const dataset = await this.datasets.findOwned(userId, datasetId);
     if (!dataset) {
       throw new NotFoundException('知识库不存在');
     }
@@ -98,7 +97,7 @@ export class DocumentService {
    * @returns 登记后的文档响应
    */
   async register(userId: string, datasetId: string, body: RegisterDocumentDto) {
-    const dataset = await this.datasets.findByUser(userId, datasetId);
+    const dataset = await this.datasets.findOwned(userId, datasetId);
     if (!dataset) {
       throw new NotFoundException('知识库不存在');
     }
@@ -177,7 +176,7 @@ export class DocumentService {
     const datasetIds = [...new Set(rows.map((row) => row.datasetId))];
     const ownedDatasetIds = new Set<string>();
     for (const datasetId of datasetIds) {
-      const dataset = await this.datasets.findByUser(userId, datasetId);
+      const dataset = await this.datasets.findOwned(userId, datasetId);
       if (dataset) {
         ownedDatasetIds.add(dataset.id);
       }
@@ -264,13 +263,22 @@ export class DocumentService {
     return this.responseService.success<DocumentProgress>(toProgress({ ...owned, status: 'cancelling' }));
   }
 
-  private async owned(userId: string, documentId: string): Promise<DocumentRow> {
+  /** 查询属于当前用户的文档。不存在或不属于用户时返回 null，不抛异常。
+   * @param userId 当前用户编号
+   * @param documentId 文档编号
+   * @returns 文档记录，不存在时返回 null
+   */
+  async findOwned(userId: string, documentId: string) {
     const document = await this.documents.findById(documentId);
+    if (!document) return null;
+    const dataset = await this.datasets.findOwned(userId, document.datasetId);
+    if (!dataset) return null;
+    return document;
+  }
+
+  private async owned(userId: string, documentId: string): Promise<DocumentRow> {
+    const document = await this.findOwned(userId, documentId);
     if (!document) {
-      throw new NotFoundException('文档不存在');
-    }
-    const dataset = await this.datasets.findByUser(userId, document.datasetId);
-    if (!dataset) {
       throw new NotFoundException('文档不存在');
     }
     return document;

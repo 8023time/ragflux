@@ -1,7 +1,7 @@
 import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 import type { TestModelRequest } from '@ragflux/shared/model';
 
-export class TestVisionModelDto implements TestModelRequest {
+export class TestModelDto implements TestModelRequest {
   @IsString({ message: '请输入模型标识' })
   @IsNotEmpty({ message: '请输入模型标识' })
   @MaxLength(200, { message: '模型标识过长' })

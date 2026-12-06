@@ -5,8 +5,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { ChunkPage, ChunkPosition, ChunkView, ListChunkRequest } from '@ragflux/shared/chunk';
 import { ResponseService } from '@libs/shared/common';
 import { estimateTokens } from '@libs/rag';
-import { DatasetRepository } from '../dataset/dataset.repository.js';
-import { DocumentRepository } from '../document/document.repository.js';
+import { DocumentService } from '@app/api/document/document.service.js';
 import type { BatchUpdateChunkDto } from './dto/batch-update-chunk.dto.js';
 import type { UpdateChunkDto } from './dto/update-chunk.dto.js';
 import { ChunkRepository } from './chunk.repository.js';
@@ -15,8 +14,7 @@ import { ChunkRepository } from './chunk.repository.js';
 export class ChunkService {
   constructor(
     private readonly chunks: ChunkRepository,
-    private readonly documents: DocumentRepository,
-    private readonly datasets: DatasetRepository,
+    private readonly documents: DocumentService,
     private readonly responseService: ResponseService,
   ) {}
 
@@ -91,12 +89,8 @@ export class ChunkService {
   }
 
   private async ownDocument(userId: string, documentId: string, message: string) {
-    const document = await this.documents.findById(documentId);
+    const document = await this.documents.findOwned(userId, documentId);
     if (!document) {
-      throw new NotFoundException(message);
-    }
-    const dataset = await this.datasets.findByUser(userId, document.datasetId);
-    if (!dataset) {
       throw new NotFoundException(message);
     }
   }

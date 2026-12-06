@@ -7,19 +7,18 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Response } from 'express';
 import type { RetrievalHit } from '@ragflux/shared/retrieval';
 import type { ChatStreamEvent } from '@ragflux/shared/session';
-import type { ModelEndpoint } from '@libs/ai';
 import { RagService } from '@libs/rag';
-import { DatasetRepository } from '../dataset/dataset.repository.js';
-import { ModelRepository } from '../model/model.repository.js';
-import { SessionRepository, type CitationInput } from '../session/session.repository.js';
+import { DatasetService } from '@app/api/dataset/dataset.service.js';
+import { ModelService } from '@app/api/model/model.service.js';
+import { SessionService, type CitationInput } from '@app/api/session/session.service.js';
 import type { ChatCompletionDto } from './dto/chat-completion.dto.js';
 
 @Injectable()
 export class ChatService {
   constructor(
-    private readonly sessions: SessionRepository,
-    private readonly datasets: DatasetRepository,
-    private readonly models: ModelRepository,
+    private readonly sessions: SessionService,
+    private readonly datasets: DatasetService,
+    private readonly models: ModelService,
     private readonly engine: RagService,
   ) {}
 
@@ -30,23 +29,29 @@ export class ChatService {
    * @returns SSE 响应流
    */
   async complete(userId: string, body: ChatCompletionDto, res: Response) {
-    const session = await this.sessions.findByUser(userId, body.sessionId);
+    const session = await this.sessions.findOwned(userId, body.sessionId);
     if (!session) {
       throw new NotFoundException('会话不存在');
     }
-    const dataset = await this.datasets.findByUser(userId, session.datasetId);
+    const dataset = await this.datasets.findOwned(userId, session.datasetId);
     if (!dataset) {
       throw new NotFoundException('知识库不存在');
     }
-    const endpoint = await this.embedEndpoint(userId, dataset.embedModelId);
-    const chatEndpoint = await this.chatEndpoint(userId);
+    const endpoint = await this.models.embedEndpoint(userId, dataset.embedModelId);
+    if (!endpoint) {
+      throw new BadRequestException('请先为知识库绑定嵌入模型');
+    }
+    const chatEndpoint = await this.models.latestChatEndpoint(userId);
+    if (!chatEndpoint) {
+      throw new BadRequestException('请先添加对话模型');
+    }
 
-    const history = await this.sessions.listMessages(session.id);
-    await this.sessions.createMessage({ sessionId: session.id, role: 'user', content: body.content });
+    const history = await this.sessions.listHistory(session.id);
+    await this.sessions.appendMessage({ sessionId: session.id, role: 'user', content: body.content });
     // 第一条消息落库后写回标题并刷新更新时间。创建时已经带了标题也要更新这一行，会话列表才会变化。
     if (history.length === 0 || !session.title.trim()) {
       const title = session.title.trim() || body.content.slice(0, 40);
-      await this.sessions.updateTitle(userId, session.id, title);
+      await this.sessions.renameOwned(userId, session.id, title);
     }
 
     res.status(200);
@@ -71,7 +76,7 @@ export class ChatService {
         },
       });
       const citations = citationsFromAnswer(result.answer, result.hits);
-      const message = await this.sessions.createAssistantMessage(session.id, result.answer, citations);
+      const message = await this.sessions.appendAssistantMessage(session.id, result.answer, citations);
       writeEvent(res, { type: 'done', messageId: message.id, citations });
     } catch (error) {
       const message = error instanceof Error ? error.message : '回答失败';
@@ -83,27 +88,6 @@ export class ChatService {
         res.end();
       }
     }
-  }
-
-  /** 使用当前用户最近添加的外部对话模型。没有可用模型时 400。 */
-  private async chatEndpoint(userId: string): Promise<ModelEndpoint> {
-    const model = await this.models.findLatestChat(userId);
-    if (!model || !model.apiKey) {
-      throw new BadRequestException('请先添加对话模型');
-    }
-    return { baseUrl: model.apiUrl, apiKey: model.apiKey, model: model.modelId };
-  }
-
-  /** 使用知识库绑定的外部嵌入模型。未绑定时 400。 */
-  private async embedEndpoint(userId: string, embedModelId: string | null): Promise<ModelEndpoint> {
-    if (!embedModelId) {
-      throw new BadRequestException('请先为知识库绑定嵌入模型');
-    }
-    const model = await this.models.findEmbed(userId, embedModelId);
-    if (!model || !model.apiKey) {
-      throw new BadRequestException('请先为知识库绑定嵌入模型');
-    }
-    return { baseUrl: model.apiUrl, apiKey: model.apiKey, model: model.modelId };
   }
 }
 

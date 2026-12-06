@@ -3,7 +3,8 @@ import { Button, Checkbox, Group, Modal, ScrollArea, Stack, Switch, Text, Textar
 import { useEffect, useRef, useState } from 'react';
 import type { ChunkView } from '@ragflux/shared/chunk';
 import { HeaderCard } from '@/components/header-card';
-import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
+import { RagFluxEmptyState, RagFluxFailedState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
 import { useBatchUpdateChunks, useUpdateChunk } from '@/hooks/use-chunk-request';
 import type { HighlightRange } from '@/utils/highlight';
@@ -180,7 +181,7 @@ export function ChunkList({
 
         <ScrollArea className="min-h-0 flex-1" scrollbars="y" offsetScrollbars="y">
           {loading ? (
-            <RagFluxLoadingState className="py-20" />
+            <RagFluxSkeleton variant="chunks" label="分块加载中" className="px-2 pb-2" />
           ) : failed ? (
             <RagFluxFailedState className="py-16" description="分块加载失败" />
           ) : isEmpty ? (

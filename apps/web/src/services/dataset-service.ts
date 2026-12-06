@@ -21,7 +21,7 @@ const datasetService = {
     query: ListDatasetRequest = {},
     config?: { skipGlobalErrorToast?: boolean },
   ): Promise<ApiResponse<DatasetPage>> =>
-    request.get<DatasetPage, ApiResponse<DatasetPage>>(apiPaths.datasets.list, {
+    request.get<DatasetPage, ApiResponse<DatasetPage>>(apiPaths.dataset.list, {
       params: query,
       skipGlobalErrorToast: config?.skipGlobalErrorToast,
     }),
@@ -33,7 +33,7 @@ const datasetService = {
    * @returns {ApiResponse<DatasetView>} 新建的知识库
    */
   create: (body: CreateDatasetRequest): Promise<ApiResponse<DatasetView>> =>
-    request.post<DatasetView, ApiResponse<DatasetView>>(apiPaths.datasets.create, body),
+    request.post<DatasetView, ApiResponse<DatasetView>>(apiPaths.dataset.create, body),
 
   /**
    * 查询单个知识库配置

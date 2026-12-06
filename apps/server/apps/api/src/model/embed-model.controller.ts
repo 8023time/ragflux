@@ -5,10 +5,11 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuard
 import type { Request } from 'express';
 import { ParseIdPipe } from '@libs/shared/common';
 import { AuthGuard } from '@libs/shared/auth';
-import { CreateEmbedModelDto } from './dto/create-embed-model.dto.js';
-import { ListEmbedModelDto } from './dto/list-embed-model.dto.js';
-import { UpdateEmbedModelDto } from './dto/update-embed-model.dto.js';
-import { ModelService } from './model.service.js';
+import { CreateModelDto } from './dto/create-model.dto.js';
+import { ListModelDto } from './dto/list-model.dto.js';
+import { TestModelDto } from './dto/test-model.dto.js';
+import { UpdateModelDto } from './dto/update-model.dto.js';
+import { ModelKind, ModelService } from './model.service.js';
 
 @Controller('embed-models')
 @UseGuards(AuthGuard)
@@ -16,22 +17,27 @@ export class EmbedModelController {
   constructor(private readonly modelService: ModelService) {}
 
   @Get()
-  list(@Req() req: Request, @Query() query: ListEmbedModelDto) {
-    return this.modelService.listEmbed(req.user.userId, query);
+  list(@Req() req: Request, @Query() query: ListModelDto) {
+    return this.modelService.list(req.user.userId, ModelKind.Embed, query);
   }
 
   @Post()
-  create(@Req() req: Request, @Body() body: CreateEmbedModelDto) {
-    return this.modelService.createEmbed(req.user.userId, body);
+  create(@Req() req: Request, @Body() body: CreateModelDto) {
+    return this.modelService.create(req.user.userId, ModelKind.Embed, body);
+  }
+
+  @Post('test')
+  test(@Body() body: TestModelDto) {
+    return this.modelService.testEmbed(body);
   }
 
   @Patch(':id')
-  update(@Req() req: Request, @Param('id', ParseIdPipe) id: string, @Body() body: UpdateEmbedModelDto) {
-    return this.modelService.updateEmbed(req.user.userId, id, body);
+  update(@Req() req: Request, @Param('id', ParseIdPipe) id: string, @Body() body: UpdateModelDto) {
+    return this.modelService.update(req.user.userId, ModelKind.Embed, id, body);
   }
 
   @Delete(':id')
   remove(@Req() req: Request, @Param('id', ParseIdPipe) id: string) {
-    return this.modelService.removeEmbed(req.user.userId, id);
+    return this.modelService.remove(req.user.userId, ModelKind.Embed, id);
   }
 }

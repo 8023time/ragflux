@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { FileType, FileTypeSuffixMap } from '@/constants/file';
-import { RagFluxLoadingState } from '@/components/RagFluxState';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
 import type { HighlightRange } from '@/utils/highlight';
 
 /**
@@ -37,7 +37,11 @@ export interface DocumentPreviewProps {
 }
 
 function withFallback(node: ReactNode) {
-  return <Suspense fallback={<RagFluxLoadingState className="h-full min-h-40 w-full" />}>{node}</Suspense>;
+  return (
+    <Suspense fallback={<RagFluxSkeleton variant="document" label="文档加载中" className="min-h-40" />}>
+      {node}
+    </Suspense>
+  );
 }
 
 export function DocumentPreview({ fileType, url, className, highlight }: DocumentPreviewProps) {

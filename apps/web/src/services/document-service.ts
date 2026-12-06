@@ -19,7 +19,7 @@ const documentService = {
    * @returns {ApiResponse<UploadUrlResponse>} 预签名地址
    */
   createUploadUrl: (body: CreateUploadUrlRequest): Promise<ApiResponse<UploadUrlResponse>> =>
-    request.post<UploadUrlResponse, ApiResponse<UploadUrlResponse>>(apiPaths.documents.createUploadUrl, body),
+    request.post<UploadUrlResponse, ApiResponse<UploadUrlResponse>>(apiPaths.document.createUploadUrl, body),
 
   /**
    * 列出知识库下的文档
@@ -27,7 +27,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView[]>} 文档列表
    */
   list: (datasetId: string): Promise<ApiResponse<DocumentView[]>> =>
-    request.get<DocumentView[], ApiResponse<DocumentView[]>>(apiPaths.datasets.listDocuments(datasetId)),
+    request.get<DocumentView[], ApiResponse<DocumentView[]>>(apiPaths.document.list(datasetId)),
 
   /**
    * 在直传完成后登记文档
@@ -37,7 +37,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView>} 登记后的文档
    */
   register: (datasetId: string, body: RegisterDocumentRequest): Promise<ApiResponse<DocumentView>> =>
-    request.post<DocumentView, ApiResponse<DocumentView>>(apiPaths.datasets.registerDocument(datasetId), body),
+    request.post<DocumentView, ApiResponse<DocumentView>>(apiPaths.document.register(datasetId), body),
 
   /**
    * 获取文档详情
@@ -45,7 +45,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView>} 文档视图
    */
   get: (documentId: string): Promise<ApiResponse<DocumentView>> =>
-    request.get<DocumentView, ApiResponse<DocumentView>>(apiPaths.documents.detail(documentId)),
+    request.get<DocumentView, ApiResponse<DocumentView>>(apiPaths.document.detail(documentId)),
 
   /**
    * 修改文档启用状态
@@ -54,7 +54,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentView>} 更新后的文档
    */
   update: (documentId: string, body: UpdateDocumentRequest): Promise<ApiResponse<DocumentView>> =>
-    request.put<DocumentView, ApiResponse<DocumentView>>(apiPaths.documents.update(documentId), body),
+    request.put<DocumentView, ApiResponse<DocumentView>>(apiPaths.document.update(documentId), body),
 
   /**
    * 删除文档及其存储对象
@@ -62,7 +62,7 @@ const documentService = {
    * @returns {ApiResponse<null>} null
    */
   delete: (documentId: string): Promise<ApiResponse<null>> =>
-    request.delete<null, ApiResponse<null>>(apiPaths.documents.delete(documentId)),
+    request.delete<null, ApiResponse<null>>(apiPaths.document.delete(documentId)),
 
   /**
    * 批量查询文档解析进度
@@ -75,7 +75,7 @@ const documentService = {
     body: BatchDocumentStatusRequest,
     config?: { skipGlobalErrorToast?: boolean },
   ): Promise<ApiResponse<DocumentProgress[]>> =>
-    request.post<DocumentProgress[], ApiResponse<DocumentProgress[]>>(apiPaths.documents.batchStatus, body, config),
+    request.post<DocumentProgress[], ApiResponse<DocumentProgress[]>>(apiPaths.document.batchStatus, body, config),
 
   /**
    * 获取文档预览链接
@@ -84,7 +84,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentLink>} 限时预览地址
    */
   preview: (documentId: string, config?: { skipGlobalErrorToast?: boolean }): Promise<ApiResponse<DocumentLink>> =>
-    request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.documents.preview(documentId), config),
+    request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.document.preview(documentId), config),
 
   /**
    * 获取文档下载链接
@@ -92,7 +92,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentLink>} 限时下载地址
    */
   download: (documentId: string): Promise<ApiResponse<DocumentLink>> =>
-    request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.documents.download(documentId)),
+    request.get<DocumentLink, ApiResponse<DocumentLink>>(apiPaths.document.download(documentId)),
 
   /**
    * 重新提交文档解析任务
@@ -101,7 +101,7 @@ const documentService = {
    * @returns {ApiResponse<null>} 提交结果，调用方只根据状态码刷新列表
    */
   parse: (documentId: string): Promise<ApiResponse<null>> =>
-    request.post<null, ApiResponse<null>>(apiPaths.documents.parse(documentId)),
+    request.post<null, ApiResponse<null>>(apiPaths.document.parse(documentId)),
 
   /**
    * 停止文档解析任务
@@ -109,7 +109,7 @@ const documentService = {
    * @returns {ApiResponse<DocumentProgress>} 停止后的解析进度
    */
   stop: (documentId: string): Promise<ApiResponse<DocumentProgress>> =>
-    request.post<DocumentProgress, ApiResponse<DocumentProgress>>(apiPaths.documents.stop(documentId)),
+    request.post<DocumentProgress, ApiResponse<DocumentProgress>>(apiPaths.document.stop(documentId)),
 
   /**
    * 把文件直传到预签名地址

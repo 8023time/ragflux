@@ -2,7 +2,7 @@ import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import type { ListModelRequest } from '@ragflux/shared/model';
 
-export class ListEmbedModelDto implements ListModelRequest {
+export class ListModelDto implements ListModelRequest {
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: '页码不正确' })

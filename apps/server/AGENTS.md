@@ -38,16 +38,18 @@ API 不导入 `QueueModule`，也不执行文档入库流水线。需要主题�
   <feature>.service.ts
   <feature>.repository.ts   # 有表访问时才建
   dto/<接口>.dto.ts
-  helper/<名称>.ts          # 仅本模块使用的 Cookie、对象键等工具
+  helper/<名称>.ts          # 仅本模块使用的常数、Redis 键、Cookie、对象键。常数不写进 Service、Repository、DTO
 ```
 
-模型模块保持现有的四个 Controller：对话、嵌入、视觉和测试。文档与分块的 `@Controller()` 为空，路径写在方法上。新模块沿用单一 Controller，不要照这个例外拆分。
+模型模块保持现有的三个 Controller：对话、嵌入和视觉。连通性测试放在对应 Controller 的 `POST /test`。文档与分块的 `@Controller()` 为空，路径写在方法上。新模块沿用单一 Controller，不要照这个例外拆分。
 
+- 时长、次数上限、状态列表和只做字符串拼接的键放在 `helper/`。Service、Repository、DTO 引用这些常数。带判断或副作用的函数留在原文件。
 - Controller 做路由、DTO 和调用 Service。用户编号取 `req.user.userId`，不从请求体读取。
-- Service 写业务规则。普通 JSON 成功结果用 `ResponseService.success`。
-- Repository 只读写数据库。知识库、用户模型和会话的查询带 `userId`。文档、分块和消息按自身或父级编号查询，归属在 Service 里通过父资源确认。
+- Service 写业务规则。普通 JSON 成功结果用 `ResponseService.success`。模块只导出 Service。其他模块调用这个 Service，不引用对方的 Repository。跨模块需要的查询写在资源所属的 Service 上。
+- Repository 只读写数据库，并且只由本模块的 Service 使用。知识库、用户模型和会话的查询带 `userId`。文档、分块和消息按自身或父级编号查询，归属在 Service 里通过父资源确认。
 - 请求 DTO 使用 `class-validator`，并 `implements` `@ragflux/shared/<领域>` 的请求类型。一个接口一个 DTO 文件。不添加 `@nestjs/swagger`。
 - `apps/`、`libs/ai`、`libs/rag` 的新相对导入带 `.js`。修改 `libs/shared` 时跟随该文件已有写法。
+- `apps/api` 里一个功能模块引用另一个功能模块时用 `@app/api/<模块>/...js`，不用 `../` 跨出去。本模块内的文件仍用相对路径。
 - 业务主键由 `createId()` 生成，是 32 位十六进制，不用数据库自增。`t_outbox.id` 保持自增。新增的路径参数用 `ParseIdPipe`。删除知识库目前用 `DeleteDatasetDto` 的 `@Matches(businessIdPattern)`，分块更新的 `chunkId` 没有该管道；修改这两处时保持现有校验。
 
 ## HTTP

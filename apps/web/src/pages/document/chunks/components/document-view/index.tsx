@@ -1,6 +1,7 @@
 import { Box, Group, Paper, Stack, Text } from '@mantine/core';
 import { DocumentPreview } from '@/components/document-preview';
-import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
+import { RagFluxEmptyState, RagFluxFailedState } from '@/components/RagFluxState';
 import { useFetchDocumentDetail, useFetchDocumentPreview } from '@/hooks/use-document-request';
 import { getExtension } from '@/utils/document-util';
 import { formatBytes } from '@/utils/format';
@@ -33,7 +34,7 @@ export function DocumentView({ highlight }: { highlight?: HighlightRange }) {
       </Stack>
       <Box className="min-h-0 flex-1 overflow-hidden">
         {loading ? (
-          <RagFluxLoadingState className="h-full" />
+          <RagFluxSkeleton variant="document" label="文档加载中" />
         ) : isError ? (
           <RagFluxFailedState className="h-full" description="文档预览加载失败" />
         ) : fileUrl ? (

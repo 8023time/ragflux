@@ -26,12 +26,12 @@ export class DocumentController {
     return this.documentService.batchStatus(req.user.userId, body);
   }
 
-  @Get('datasets/:datasetId/documents')
+  @Get('dataset/:datasetId/documents')
   list(@Req() req: Request, @Param('datasetId', ParseIdPipe) datasetId: string) {
     return this.documentService.list(req.user.userId, datasetId);
   }
 
-  @Post('datasets/:datasetId/documents')
+  @Post('dataset/:datasetId/documents')
   register(@Req() req: Request, @Param('datasetId', ParseIdPipe) datasetId: string, @Body() body: RegisterDocumentDto) {
     return this.documentService.register(req.user.userId, datasetId, body);
   }

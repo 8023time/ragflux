@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { RetrievalHit } from '@ragflux/shared/retrieval';
 import { InfoPopover } from '@/components/InfoPopover';
-import { RagFluxEmptyState, RagFluxFailedState, RagFluxLoadingState } from '@/components/RagFluxState';
+import { RagFluxSkeleton } from '@/components/RagFluxSkeleton';
+import { RagFluxEmptyState, RagFluxFailedState } from '@/components/RagFluxState';
 import { TablePagination } from '@/components/table-pagination';
 import { routePaths } from '@/routes';
 import { ChunkCard } from './components/chunk-card';
@@ -136,9 +137,7 @@ export function RetrievalTest() {
         </Group>
         <ScrollArea flex={1} mih={0} offsetScrollbars styles={resultScrollStyles}>
           {loading ? (
-            <Center flex={1} w="100%">
-              <RagFluxLoadingState label="检索中..." />
-            </Center>
+            <RagFluxSkeleton variant="hits" label="检索中" className="pr-2" />
           ) : failed ? (
             <Center flex={1} w="100%">
               <RagFluxFailedState description="检索失败" />

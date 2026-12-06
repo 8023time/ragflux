@@ -4,7 +4,7 @@ import { ResponseModule } from '@libs/shared/common';
 import { DatabaseModule } from '@libs/shared/database';
 import { RedisModule } from '@libs/shared/redis';
 import { StorageModule } from '@libs/shared/storage';
-import { DatasetModule } from '../dataset/dataset.module.js';
+import { DatasetModule } from '@app/api/dataset/dataset.module.js';
 import { DocumentController } from './document.controller.js';
 import { DocumentRepository } from './document.repository.js';
 import { DocumentService } from './document.service.js';
@@ -13,6 +13,6 @@ import { DocumentService } from './document.service.js';
   imports: [AuthModule, DatabaseModule, ResponseModule, StorageModule, RedisModule, DatasetModule],
   controllers: [DocumentController],
   providers: [DocumentService, DocumentRepository],
-  exports: [DocumentRepository],
+  exports: [DocumentService],
 })
 export class DocumentModule {}

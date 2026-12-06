@@ -17,7 +17,7 @@ const chunkService = {
    * @returns {ApiResponse<ChunkPage>} 当前页分块与总数
    */
   list: (documentId: string, query: ListChunkRequest = {}): Promise<ApiResponse<ChunkPage>> =>
-    request.get<ChunkPage, ApiResponse<ChunkPage>>(apiPaths.chunks.list(documentId), { params: query }),
+    request.get<ChunkPage, ApiResponse<ChunkPage>>(apiPaths.chunk.list(documentId), { params: query }),
 
   /**
    * 批量启用或禁用分块
@@ -25,7 +25,7 @@ const chunkService = {
    * @returns {ApiResponse<null>} null
    */
   batchUpdate: (body: BatchUpdateChunkRequest): Promise<ApiResponse<null>> =>
-    request.put<null, ApiResponse<null>>(apiPaths.chunks.batchUpdate, body),
+    request.put<null, ApiResponse<null>>(apiPaths.chunk.batchUpdate, body),
 
   /**
    * 修改分块内容或启用状态
@@ -35,7 +35,7 @@ const chunkService = {
    * @returns {ApiResponse<ChunkView>} 更新后的分块
    */
   update: (chunkId: string, body: UpdateChunkRequest): Promise<ApiResponse<ChunkView>> =>
-    request.put<ChunkView, ApiResponse<ChunkView>>(apiPaths.chunks.update(chunkId), body),
+    request.put<ChunkView, ApiResponse<ChunkView>>(apiPaths.chunk.update(chunkId), body),
 };
 
 export default chunkService;

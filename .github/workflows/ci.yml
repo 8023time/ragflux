@@ -1,0 +1,51 @@
+name: CI
+
+# 触发条件：目标分支是 main 的 PR，或推送到 main 分支（其他分支的 push 不跑，等开 PR 再查）。
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# 只读权限：CI 只读代码、跑检查，不需要写仓库或推镜像。
+permissions:
+  contents: read
+
+# 同一工作流 + 同一分支同时只跑一个：新提交会取消还在跑的旧检查（旧结果已过时）。
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 检查
+    # 在 GitHub 提供的 Linux 虚拟机上跑，20 分钟没跑完就强制结束。
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # 全新虚拟机里没有代码，第一步先把仓库克隆下来。
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # 锁定 pnpm 版本，保证环境可复现（与根 package.json 的 packageManager 一致）。
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.25.0
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm # 缓存依赖，命中可跳过下载、加快速度
+
+      # --frozen-lockfile：严格按 pnpm-lock.yaml 安装，不一致就失败，保证 CI 与本地依赖一致。
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 静态检查
+        run: pnpm lint
+
+      # lint 和 build 都通过，代码才可安全合入 main。
+      - name: 构建检查
+        run: pnpm build
