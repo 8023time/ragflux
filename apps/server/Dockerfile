@@ -29,7 +29,7 @@ COPY packages/shared ./packages/shared
 RUN pnpm --filter @ragflux/server... build
 
 
-# 阶段2(runtime)：只保留运行所需文件
+# 阶段2(runtime)：只装生产依赖，不再带 devDependencies（体积从 1.6GB 降到数百 MB）
 FROM node:24-bookworm-slim
 
 WORKDIR /app
@@ -38,12 +38,28 @@ ENV NODE_ENV=production
 
 RUN corepack enable && corepack prepare pnpm@10.25.0 --activate
 
-# pnpm 使用相对符号链接，node_modules 与各包目录必须一起复制
-COPY --from=build /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/apps/server ./apps/server
-COPY --from=build /app/packages/config ./packages/config
-COPY --from=build /app/packages/shared ./packages/shared
+# 复制依赖清单（apps/web 的清单也带上，pnpm 需要完整的 workspace 结构）
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/server/package.json ./apps/server/package.json
+COPY apps/web/package.json ./apps/web/package.json
+COPY packages/config/package.json ./packages/config/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
+
+# 只安装生产依赖。argon2 需要编译，装完再把编译工具清掉
+# 先把根 package.json 的 prepare(husky) 改成空操作：运行时没装 husky，不能跑这个脚本
+RUN sed -i 's/"prepare": "husky"/"prepare": "true"/' package.json \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ \
+  && pnpm install --frozen-lockfile --prod --filter @ragflux/server... \
+  && apt-get purge -y python3 make g++ \
+  && apt-get autoremove -y \
+  && rm -rf /var/lib/apt/lists/*
+
+# pnpm 用相对符号链接：node_modules 里 @ragflux/config、@ragflux/shared 指向 packages/ 下对应目录
+# 只复制运行时需要的构建产物（dist），不带源码
+COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY --from=build /app/packages/config/dist ./packages/config/dist
+COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 
 WORKDIR /app/apps/server
 

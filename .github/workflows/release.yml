@@ -1,5 +1,5 @@
-# main 上的 CI 成功之后才运行。也可在 Actions 里手动发布当前 main。
-# 在 GitHub 上构建镜像并推到 GHCR，服务器只拉取该提交对应的镜像。
+# main 上的 CI 成功之后才运行。也可在 Actions 里手动发布当前 main
+# 在自托管 runner（你的电脑）上构建镜像并推到腾讯云 TCR，服务器从 TCR 拉取该提交对应的镜像
 #
 # 仓库 Settings → Secrets and variables → Actions：
 #   SSH_HOST          服务器公网地址
@@ -7,36 +7,38 @@
 #   SSH_PRIVATE_KEY   该用户的私钥，不要设密码
 #   SSH_PORT          可选，默认 22
 #   DEPLOY_PATH       服务器上的仓库目录，例如 /opt/ragflux
+#   TCR_USERNAME      TCR 登录用户名（腾讯云账号 ID）
+#   TCR_PASSWORD      TCR 登录密码（在控制台初始化密码时设置）
 
 name: Release
 
 on:
-  # 手动触发：在 Actions 页面点按钮发布，不依赖任何事件。
+  # 手动触发：Actions → Release → Run workflow
   workflow_dispatch:
-  # 自动触发：等 CI 工作流"完成"后拉起。完成 ≠ 成功，成败由下面 prepare 的 if 判断。
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
 
-# 比 CI 多了 packages: write，用于把构建好的镜像推送到 GHCR。
+# 只需读取仓库源码；镜像推送到 TCR
 permissions:
   contents: read
-  packages: write
 
-# 全仓库 Release 同一时间只跑一个；正在部署时不打断，新的触发排队等上一个跑完，
-# 避免服务器停在"部署到一半"的状态。
+# 全仓库 Release 同一时间只跑一个；正在部署时不打断，新的触发排队等上一个跑完，避免服务器停在"部署到一半"的状态
 concurrency:
   group: release-production
   cancel-in-progress: false
 
 jobs:
-  # 守门 job：确认这次该不该发布，并算出要部署的提交号与镜像名。
+  # 守门 job：确认这次该不该发布，并算出要部署的提交号与镜像名
   prepare:
     name: 确认提交
-    # 手动触发直接放行；自动触发必须满足 CI 成功 + push 事件 + main 分支 + 本仓库（fork 不部署）。
+    # 手动触发直接放行；自动触发必须满足 CI 成功 + push 事件 + main 分支 + 本仓库（fork 不部署）
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main'
+      ) ||
       (
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
@@ -44,7 +46,7 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository
       )
     runs-on: ubuntu-latest
-    # outputs 把算好的值传给后面的 web / server / deploy 三个 job。
+    # outputs 把算好的值传给后面的 build / deploy 两个 job
     outputs:
       sha: ${{ steps.meta.outputs.sha }}
       web_image: ${{ steps.meta.outputs.web_image }}
@@ -52,125 +54,92 @@ jobs:
     steps:
       - id: meta
         env:
-          OWNER: ${{ github.repository_owner }}
-          # 自动发布用刚通过 CI 的那次提交；手动发布退回当前提交。
+          # 自动发布用刚通过 CI 的那次提交；手动发布退回当前提交
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           # 任何命令失败立即退出、用未定义变量也报错（CI 脚本标准写法）。
           set -euo pipefail
-          # GHCR 镜像名要求全小写，把 owner 转小写。
-          owner=$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')
+          # TCR 镜像地址固定：ccr.ccs.tencentyun.com/<命名空间>/<仓库名>。
           # 往 $GITHUB_OUTPUT 写"键=值"，即该步骤的 outputs，再被 job 的 outputs 转发。
           {
             echo "sha=${SHA}"
-            echo "web_image=ghcr.io/${owner}/ragflux-web"
-            echo "server_image=ghcr.io/${owner}/ragflux-server"
+            echo "web_image=ccr.ccs.tencentyun.com/ragflux/ragflux-web"
+            echo "server_image=ccr.ccs.tencentyun.com/ragflux/ragflux-server"
           } >> "$GITHUB_OUTPUT"
 
-  # 构建前端镜像并推送到 GHCR（server job 结构相同，只是镜像名和 Dockerfile 不同）。
-  web:
-    name: 推送前端镜像
-    needs: prepare # 等 prepare 完成，才能读它的 outputs
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-        with:
-          # 精确检出 CI 通过的那次提交，构建的就是被检查过的版本。
-          ref: ${{ needs.prepare.outputs.sha }}
-
-      - name: 准备 Buildx
-        uses: docker/setup-buildx-action@v3
-
-      # 登录 GHCR 才能推送镜像；GITHUB_TOKEN 是每次运行自动生成的临时令牌。
-      - name: 登录 GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: 构建并推送
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: apps/web/Dockerfile
-          push: true # 构建完直接推送到 GHCR（不是只在本地构建）
-          provenance: false
-          sbom: false
-          # 复用 GitHub Actions 缓存加速构建，scope 区分前后端各自缓存。
-          cache-from: type=gha,scope=ragflux-web
-          cache-to: type=gha,mode=max,scope=ragflux-web
-          # 两个标签：SHA 标签不可变（部署用它），main 标签会移动到最新。
-          tags: |
-            ${{ needs.prepare.outputs.web_image }}:${{ needs.prepare.outputs.sha }}
-            ${{ needs.prepare.outputs.web_image }}:main
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
-
-  # 后端镜像，与 web 完全相同，只有镜像名和 Dockerfile 路径不同。
-  server:
-    name: 推送后端镜像
+  # 前后端只有镜像名和 Dockerfile 不同，用 matrix 复用同一套步骤
+  build:
+    name: 推送${{ matrix.name }}镜像
     needs: prepare
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 自托管 runner：在你电脑（国内）上构建并推 TCR，避开跨境传输
+    runs-on: self-hosted
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        include:
+          - name: 前端
+            dockerfile: apps/web/Dockerfile
+            output: web_image
+          - name: 后端
+            dockerfile: apps/server/Dockerfile
+            output: server_image
     steps:
+      # 精确检出 CI 通过的那次提交，构建的就是被检查过的版本
       - name: 检出代码
         uses: actions/checkout@v4
         with:
-          # 精确检出 CI 通过的那次提交，构建的就是被检查过的版本。
           ref: ${{ needs.prepare.outputs.sha }}
 
+      # 准备 buildx 构建器；driver: docker 复用本地 Docker 缓存
       - name: 准备 Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
 
-      # 登录 GHCR 才能推送镜像；GITHUB_TOKEN 是每次运行自动生成的临时令牌。
-      - name: 登录 GHCR
+      # 登录 TCR 才能推送镜像
+      - name: 登录 TCR
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ccr.ccs.tencentyun.com
+          username: ${{ secrets.TCR_USERNAME }}
+          password: ${{ secrets.TCR_PASSWORD }}
 
+      # 构建完成后直接 push 到 TCR
+      # 两个标签：SHA 标签不可变（部署用它），main 标签会移动到最新
       - name: 构建并推送
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: apps/server/Dockerfile
-          push: true # 构建完直接推送到 GHCR（不是只在本地构建）
+          file: ${{ matrix.dockerfile }}
+          push: true
           provenance: false
           sbom: false
-          # 复用 GitHub Actions 缓存加速构建，scope 区分前后端各自缓存。
-          cache-from: type=gha,scope=ragflux-server
-          cache-to: type=gha,mode=max,scope=ragflux-server
-          # 两个标签：SHA 标签不可变（部署用它），main 标签会移动到最新。
+          # matrix.output 是 web_image / server_image，从 prepare 的 outputs 里取对应镜像名
           tags: |
-            ${{ needs.prepare.outputs.server_image }}:${{ needs.prepare.outputs.sha }}
-            ${{ needs.prepare.outputs.server_image }}:main
+            ${{ needs.prepare.outputs[matrix.output] }}:${{ needs.prepare.outputs.sha }}
+            ${{ needs.prepare.outputs[matrix.output] }}:main
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
 
-  # 第四个 job：等 prepare、web、server 全部成功后，SSH 到云服务器完成部署。
   deploy:
     name: 部署到云服务器
-    needs: [prepare, web, server]
+    needs: [prepare, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
+      # 通过 SSH 登录服务器
+      # 运行对应的 scripts/deploy.sh 脚本
       - name: 拉取镜像并启动
         env:
-          # secrets.* 读取你在仓库 Settings 手动配置的密钥；GITHUB_TOKEN 是自动提供的。
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           DEPLOY_SHA: ${{ needs.prepare.outputs.sha }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
+          TCR_USER: ${{ secrets.TCR_USERNAME }}
+          TCR_PASSWORD: ${{ secrets.TCR_PASSWORD }}
           RAGFLUX_WEB_IMAGE: ${{ needs.prepare.outputs.web_image }}:${{ needs.prepare.outputs.sha }}
           RAGFLUX_SERVER_IMAGE: ${{ needs.prepare.outputs.server_image }}:${{ needs.prepare.outputs.sha }}
         run: |
@@ -192,7 +161,7 @@ jobs:
             -o StrictHostKeyChecking=accept-new \
             -o BatchMode=yes \
             "${SSH_USER}@${SSH_HOST}" \
-            "DEPLOY_SHA=$(printf '%q' "$DEPLOY_SHA") DEPLOY_PATH=$(printf '%q' "$DEPLOY_PATH") GHCR_TOKEN=$(printf '%q' "$GHCR_TOKEN") GHCR_USER=$(printf '%q' "$GHCR_USER") RAGFLUX_WEB_IMAGE=$(printf '%q' "$RAGFLUX_WEB_IMAGE") RAGFLUX_SERVER_IMAGE=$(printf '%q' "$RAGFLUX_SERVER_IMAGE") bash -s" <<'EOF'
+            "DEPLOY_SHA=$(printf '%q' "$DEPLOY_SHA") DEPLOY_PATH=$(printf '%q' "$DEPLOY_PATH") TCR_USER=$(printf '%q' "$TCR_USER") TCR_PASSWORD=$(printf '%q' "$TCR_PASSWORD") RAGFLUX_WEB_IMAGE=$(printf '%q' "$RAGFLUX_WEB_IMAGE") RAGFLUX_SERVER_IMAGE=$(printf '%q' "$RAGFLUX_SERVER_IMAGE") bash -s" <<'EOF'
           set -euo pipefail
           cd "$DEPLOY_PATH"
           git fetch origin main
