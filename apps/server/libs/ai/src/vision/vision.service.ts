@@ -3,7 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { chatModel, guard, messageText } from '../ai.helper.js';
 import type { ModelEndpoint } from '../ai.type.js';
 
-const TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAGQAAABLCAAAAACjc31rAAAAX0lEQVR4nO3UsQ3AIAwEQO+/dChRJEAuIhTDfYcNfx3xbEhAIBAIBAL5DxLvjLaJGaQSkmhYHyEXIOt+yIlIoh9yIjK9DLkASUiQIkh/N/09sjNIOeTDQCAQCAQC2Y40uixFKUUYoNUAAAAASUVORK5CYII=';
+const TEST_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAGQAAABLCAAAAACjc31rAAAAX0lEQVR4nO3UsQ3AIAwEQO+/dChRJEAuIhTDfYcNfx3xbEhAIBAIBAL5DxLvjLaJGaQSkmhYHyEXIOt+yIlIoh9yIjK9DLkASUiQIkh/N/09sjNIOeTDQCAQCAQC2Y40uixFKUUYoNUAAAAASUVORK5CYII=';
 
 /**
  * 视觉调用。图片文档的描述由 RAG 引擎写入分块内容，原文仍在对象存储。

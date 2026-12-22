@@ -25,6 +25,12 @@ export const apiPaths = {
   },
   document: {
     createUploadUrl: `${appConfig.apiBase}/documents/upload-url`,
+    checkUpload: `${appConfig.apiBase}/documents/uploads/check`,
+    initMultipart: `${appConfig.apiBase}/documents/uploads/multipart`,
+    signMultipartParts: `${appConfig.apiBase}/documents/uploads/multipart/sign`,
+    listMultipartParts: `${appConfig.apiBase}/documents/uploads/multipart/parts`,
+    completeMultipart: `${appConfig.apiBase}/documents/uploads/multipart/complete`,
+    abortMultipart: `${appConfig.apiBase}/documents/uploads/multipart/abort`,
     list: (datasetId: string) => `${appConfig.apiBase}/dataset/${datasetId}/documents`,
     register: (datasetId: string) => `${appConfig.apiBase}/dataset/${datasetId}/documents`,
     batchStatus: `${appConfig.apiBase}/documents/batch-status`,

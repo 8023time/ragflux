@@ -54,7 +54,7 @@ model Document {
   name          String // 文档名称
   r2Key         String             @default("") @map("r2_key") // 文档在R2存储中的Key，默认空字符串
   fileHash      String             @default("") @map("file_hash") // 文档文件的哈希值，默认空字符串
-  sizeBytes     Int                @default(0) @map("size_bytes") // 文档大小（字节），默认值为0
+  sizeBytes     BigIntNumber       @default(0) @map("size_bytes") // 文档大小（字节）。库内 bigint，应用侧仍是 number，避免超过 Int 上限
   status        String             @default("pending") // 文档处理状态，默认值为"pending"
   progress      Int                @default(0) // 文档处理进度，默认值为0
   parseError    String?            @map("parse_error") // 文档解析错误信息，可为空
@@ -67,6 +67,7 @@ model Document {
   updatedAt     temporal.updatedAtString() @map("updated_at")
 
   @@index([datasetId])
+  @@index([datasetId, fileHash])
   @@map("t_document")
 }
 

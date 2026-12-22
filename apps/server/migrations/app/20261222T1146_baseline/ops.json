@@ -1,0 +1,880 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.t_chunk",
+    "label": "Create table \"t_chunk\"",
+    "summary": "Creates table \"t_chunk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_chunk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_chunk\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_chunk\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_chunk\"",
+        "sql": "CREATE TABLE \"public\".\"t_chunk\" (\n  \"bbox\" json NOT NULL,\n  \"chunk_index\" int4 DEFAULT 0 NOT NULL,\n  \"content\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"dataset_id\" text NOT NULL,\n  \"document_id\" text NOT NULL,\n  \"element_type\" text DEFAULT 'text' NOT NULL,\n  \"embedding\" json,\n  \"embedding_dimensions\" int4,\n  \"embedding_model\" text,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"id\" text NOT NULL,\n  \"image_key\" text DEFAULT '' NOT NULL,\n  \"page_number\" int4 DEFAULT 0 NOT NULL,\n  \"parser_name\" text DEFAULT '' NOT NULL,\n  \"token_num\" int4 DEFAULT 0 NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_chunk\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_chunk\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_dataset",
+    "label": "Create table \"t_dataset\"",
+    "summary": "Creates table \"t_dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_dataset\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_dataset\"",
+        "sql": "CREATE TABLE \"public\".\"t_dataset\" (\n  \"chunk_strategy\" text DEFAULT 'general' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"description\" text DEFAULT '' NOT NULL,\n  \"embed_model\" text DEFAULT '' NOT NULL,\n  \"embed_model_id\" text,\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"user_id\" text NOT NULL,\n  \"vision_model\" text DEFAULT '' NOT NULL,\n  \"vision_model_id\" text DEFAULT '' NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_dataset\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_document",
+    "label": "Create table \"t_document\"",
+    "summary": "Creates table \"t_document\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_document"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_document\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_document\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_document\"",
+        "sql": "CREATE TABLE \"public\".\"t_document\" (\n  \"attempt_count\" int4 DEFAULT 0 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"dataset_id\" text NOT NULL,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"file_hash\" text DEFAULT '' NOT NULL,\n  \"id\" text NOT NULL,\n  \"last_attempt_at\" timestamptz,\n  \"last_error\" text,\n  \"name\" text NOT NULL,\n  \"parse_error\" text,\n  \"parse_version\" int4 DEFAULT 1 NOT NULL,\n  \"progress\" int4 DEFAULT 0 NOT NULL,\n  \"r2_key\" text DEFAULT '' NOT NULL,\n  \"size_bytes\" int4 DEFAULT 0 NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_document\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_document\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_message",
+    "label": "Create table \"t_message\"",
+    "summary": "Creates table \"t_message\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_message\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_message\"",
+        "sql": "CREATE TABLE \"public\".\"t_message\" (\n  \"content\" text DEFAULT '' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"role\" text NOT NULL,\n  \"session_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_message\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_message_citation",
+    "label": "Create table \"t_message_citation\"",
+    "summary": "Creates table \"t_message_citation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_message_citation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_message_citation\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message_citation\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_message_citation\"",
+        "sql": "CREATE TABLE \"public\".\"t_message_citation\" (\n  \"chunk_id\" text NOT NULL,\n  \"chunk_index\" int4,\n  \"document_id\" text,\n  \"document_name\" text,\n  \"element_type\" text,\n  \"message_id\" text NOT NULL,\n  \"page_number\" int4,\n  \"position\" int4 NOT NULL,\n  \"score\" float8 NOT NULL,\n  PRIMARY KEY (\"message_id\", \"position\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_message_citation\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message_citation\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_outbox",
+    "label": "Create table \"t_outbox\"",
+    "summary": "Creates table \"t_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_outbox\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_outbox\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_outbox\"",
+        "sql": "CREATE TABLE \"public\".\"t_outbox\" (\n  \"aggregate_id\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"last_error\" text,\n  \"next_attempt_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"payload\" json NOT NULL,\n  \"publish_attempts\" int4 DEFAULT 0 NOT NULL,\n  \"published_at\" timestamptz,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"topic\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_outbox\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_outbox\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_session",
+    "label": "Create table \"t_session\"",
+    "summary": "Creates table \"t_session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_session\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_session\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_session\"",
+        "sql": "CREATE TABLE \"public\".\"t_session\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"dataset_id\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"status\" int4 DEFAULT 1 NOT NULL,\n  \"title\" text DEFAULT '' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_session\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_session\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_user",
+    "label": "Create table \"t_user\"",
+    "summary": "Creates table \"t_user\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_user\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_user\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_user\"",
+        "sql": "CREATE TABLE \"public\".\"t_user\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"nickname\" text DEFAULT '' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_user\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_user\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.t_user_model",
+    "label": "Create table \"t_user_model\"",
+    "summary": "Creates table \"t_user_model\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "t_user_model"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"t_user_model\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_user_model\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"t_user_model\"",
+        "sql": "CREATE TABLE \"public\".\"t_user_model\" (\n  \"api_key\" text DEFAULT '' NOT NULL,\n  \"api_url\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"kind\" text NOT NULL,\n  \"model_id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"t_user_model\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_user_model\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.t_user.t_user_email_key",
+    "label": "Add unique constraint on \"t_user\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "t_user_email_key",
+        "table": "t_user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"t_user_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "t_user_email_key",
+          "public",
+          "\"public\".\"t_user\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"t_user_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"t_user\" ADD CONSTRAINT \"t_user_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"t_user_email_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "t_user_email_key",
+          "public",
+          "\"public\".\"t_user\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_chunk.t_chunk_dataset_id_idx_9e269cbc",
+    "label": "Create index \"t_chunk_dataset_id_idx_9e269cbc\" on \"t_chunk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_chunk_dataset_id_idx_9e269cbc",
+        "table": "t_chunk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_chunk_dataset_id_idx_9e269cbc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_chunk_dataset_id_idx_9e269cbc\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_chunk_dataset_id_idx_9e269cbc\"",
+        "sql": "CREATE INDEX \"t_chunk_dataset_id_idx_9e269cbc\" ON \"public\".\"t_chunk\" (\"dataset_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_chunk_dataset_id_idx_9e269cbc\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_chunk_dataset_id_idx_9e269cbc\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_chunk.t_chunk_document_id_idx_d3d0944e",
+    "label": "Create index \"t_chunk_document_id_idx_d3d0944e\" on \"t_chunk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_chunk_document_id_idx_d3d0944e",
+        "table": "t_chunk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_chunk_document_id_idx_d3d0944e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_chunk_document_id_idx_d3d0944e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_chunk_document_id_idx_d3d0944e\"",
+        "sql": "CREATE INDEX \"t_chunk_document_id_idx_d3d0944e\" ON \"public\".\"t_chunk\" (\"document_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_chunk_document_id_idx_d3d0944e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_chunk_document_id_idx_d3d0944e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_dataset.t_dataset_embed_model_id_idx_5fefc740",
+    "label": "Create index \"t_dataset_embed_model_id_idx_5fefc740\" on \"t_dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_dataset_embed_model_id_idx_5fefc740",
+        "table": "t_dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_dataset_embed_model_id_idx_5fefc740\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset_embed_model_id_idx_5fefc740\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_dataset_embed_model_id_idx_5fefc740\"",
+        "sql": "CREATE INDEX \"t_dataset_embed_model_id_idx_5fefc740\" ON \"public\".\"t_dataset\" (\"embed_model_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_dataset_embed_model_id_idx_5fefc740\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset_embed_model_id_idx_5fefc740\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_dataset.t_dataset_user_id_idx_6c952402",
+    "label": "Create index \"t_dataset_user_id_idx_6c952402\" on \"t_dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_dataset_user_id_idx_6c952402",
+        "table": "t_dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_dataset_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset_user_id_idx_6c952402\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_dataset_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"t_dataset_user_id_idx_6c952402\" ON \"public\".\"t_dataset\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_dataset_user_id_idx_6c952402\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset_user_id_idx_6c952402\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_dataset.t_dataset_vision_model_id_idx_f9defb7f",
+    "label": "Create index \"t_dataset_vision_model_id_idx_f9defb7f\" on \"t_dataset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_dataset_vision_model_id_idx_f9defb7f",
+        "table": "t_dataset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_dataset_vision_model_id_idx_f9defb7f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset_vision_model_id_idx_f9defb7f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_dataset_vision_model_id_idx_f9defb7f\"",
+        "sql": "CREATE INDEX \"t_dataset_vision_model_id_idx_f9defb7f\" ON \"public\".\"t_dataset\" (\"vision_model_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_dataset_vision_model_id_idx_f9defb7f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_dataset_vision_model_id_idx_f9defb7f\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_document.t_document_dataset_id_idx_9e269cbc",
+    "label": "Create index \"t_document_dataset_id_idx_9e269cbc\" on \"t_document\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_document_dataset_id_idx_9e269cbc",
+        "table": "t_document"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_document_dataset_id_idx_9e269cbc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_document_dataset_id_idx_9e269cbc\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_document_dataset_id_idx_9e269cbc\"",
+        "sql": "CREATE INDEX \"t_document_dataset_id_idx_9e269cbc\" ON \"public\".\"t_document\" (\"dataset_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_document_dataset_id_idx_9e269cbc\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_document_dataset_id_idx_9e269cbc\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_message.t_message_session_id_idx_00ba47bf",
+    "label": "Create index \"t_message_session_id_idx_00ba47bf\" on \"t_message\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_message_session_id_idx_00ba47bf",
+        "table": "t_message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_message_session_id_idx_00ba47bf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message_session_id_idx_00ba47bf\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_message_session_id_idx_00ba47bf\"",
+        "sql": "CREATE INDEX \"t_message_session_id_idx_00ba47bf\" ON \"public\".\"t_message\" (\"session_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_message_session_id_idx_00ba47bf\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message_session_id_idx_00ba47bf\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_message_citation.t_message_citation_chunk_id_idx_7f94b18e",
+    "label": "Create index \"t_message_citation_chunk_id_idx_7f94b18e\" on \"t_message_citation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_message_citation_chunk_id_idx_7f94b18e",
+        "table": "t_message_citation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_message_citation_chunk_id_idx_7f94b18e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message_citation_chunk_id_idx_7f94b18e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_message_citation_chunk_id_idx_7f94b18e\"",
+        "sql": "CREATE INDEX \"t_message_citation_chunk_id_idx_7f94b18e\" ON \"public\".\"t_message_citation\" (\"chunk_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_message_citation_chunk_id_idx_7f94b18e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_message_citation_chunk_id_idx_7f94b18e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_outbox.t_outbox_status_next_attempt_at_idx_139f8e47",
+    "label": "Create index \"t_outbox_status_next_attempt_at_idx_139f8e47\" on \"t_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_outbox_status_next_attempt_at_idx_139f8e47",
+        "table": "t_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_outbox_status_next_attempt_at_idx_139f8e47\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_outbox_status_next_attempt_at_idx_139f8e47\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_outbox_status_next_attempt_at_idx_139f8e47\"",
+        "sql": "CREATE INDEX \"t_outbox_status_next_attempt_at_idx_139f8e47\" ON \"public\".\"t_outbox\" (\"status\", \"next_attempt_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_outbox_status_next_attempt_at_idx_139f8e47\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_outbox_status_next_attempt_at_idx_139f8e47\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_session.t_session_user_id_idx_6c952402",
+    "label": "Create index \"t_session_user_id_idx_6c952402\" on \"t_session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_session_user_id_idx_6c952402",
+        "table": "t_session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_session_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_session_user_id_idx_6c952402\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_session_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"t_session_user_id_idx_6c952402\" ON \"public\".\"t_session\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_session_user_id_idx_6c952402\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_session_user_id_idx_6c952402\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_session.t_session_user_id_status_idx_ad5e5afd",
+    "label": "Create index \"t_session_user_id_status_idx_ad5e5afd\" on \"t_session\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_session_user_id_status_idx_ad5e5afd",
+        "table": "t_session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_session_user_id_status_idx_ad5e5afd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_session_user_id_status_idx_ad5e5afd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_session_user_id_status_idx_ad5e5afd\"",
+        "sql": "CREATE INDEX \"t_session_user_id_status_idx_ad5e5afd\" ON \"public\".\"t_session\" (\"user_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_session_user_id_status_idx_ad5e5afd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_session_user_id_status_idx_ad5e5afd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_user_model.t_user_model_user_id_kind_idx_2e918411",
+    "label": "Create index \"t_user_model_user_id_kind_idx_2e918411\" on \"t_user_model\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_user_model_user_id_kind_idx_2e918411",
+        "table": "t_user_model"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_user_model_user_id_kind_idx_2e918411\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_user_model_user_id_kind_idx_2e918411\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_user_model_user_id_kind_idx_2e918411\"",
+        "sql": "CREATE INDEX \"t_user_model_user_id_kind_idx_2e918411\" ON \"public\".\"t_user_model\" (\"user_id\", \"kind\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_user_model_user_id_kind_idx_2e918411\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_user_model_user_id_kind_idx_2e918411\""
+        ]
+      }
+    ]
+  }
+]

@@ -204,7 +204,9 @@ function slideText(xml: string): string {
  */
 function paragraphText(paragraphXml: string): string {
   const withBreaks = paragraphXml.replace(/<a:br\s*\/?>/g, '\n');
-  return textCaptures(withBreaks, /<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>/g).map(decodeXmlEntities).join('');
+  return textCaptures(withBreaks, /<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>/g)
+    .map(decodeXmlEntities)
+    .join('');
 }
 
 /** 返回正则里所有匹配的第一个捕获组。

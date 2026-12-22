@@ -1,16 +1,28 @@
 import type {
+  AbortMultipartRequest,
   BatchDocumentStatusRequest,
+  CheckUploadRequest,
+  CheckUploadResult,
+  CompleteMultipartRequest,
+  CompleteMultipartResult,
   CreateUploadUrlRequest,
   DocumentLink,
   DocumentProgress,
   DocumentView,
+  InitMultipartRequest,
+  InitMultipartResult,
+  ListMultipartPartsRequest,
+  ListMultipartPartsResult,
   RegisterDocumentRequest,
+  SignMultipartPartsRequest,
+  SignMultipartPartsResult,
   UpdateDocumentRequest,
   UploadUrlResponse,
 } from '@ragflux/shared/document';
 import type { ApiResponse } from '@ragflux/shared/common';
 import { apiPaths } from '@/api/api-paths';
 import request from '@/utils/request';
+import { putWithProgress } from '@/utils/upload-engine';
 
 const documentService = {
   /**
@@ -20,6 +32,70 @@ const documentService = {
    */
   createUploadUrl: (body: CreateUploadUrlRequest): Promise<ApiResponse<UploadUrlResponse>> =>
     request.post<UploadUrlResponse, ApiResponse<UploadUrlResponse>>(apiPaths.document.createUploadUrl, body),
+
+  /**
+   * 检查秒传、整包直传或分片续传
+   * @param {CheckUploadRequest} body 知识库、文件名、大小与哈希
+   * @returns {ApiResponse<CheckUploadResult>} 上传方式
+   */
+  checkUpload: (body: CheckUploadRequest): Promise<ApiResponse<CheckUploadResult>> =>
+    request.post<CheckUploadResult, ApiResponse<CheckUploadResult>>(apiPaths.document.checkUpload, body, {
+      skipGlobalErrorToast: true,
+    }),
+
+  /**
+   * 初始化或复用分片上传任务
+   * @param {InitMultipartRequest} body 知识库、文件名、大小与哈希
+   * @returns {ApiResponse<InitMultipartResult>} 分片任务
+   */
+  initMultipart: (body: InitMultipartRequest): Promise<ApiResponse<InitMultipartResult>> =>
+    request.post<InitMultipartResult, ApiResponse<InitMultipartResult>>(apiPaths.document.initMultipart, body, {
+      skipGlobalErrorToast: true,
+    }),
+
+  /**
+   * 签发分片预签名地址
+   * @param {SignMultipartPartsRequest} body 任务编号与分片序号
+   * @returns {ApiResponse<SignMultipartPartsResult>} 分片地址
+   */
+  signMultipartParts: (body: SignMultipartPartsRequest): Promise<ApiResponse<SignMultipartPartsResult>> =>
+    request.post<SignMultipartPartsResult, ApiResponse<SignMultipartPartsResult>>(
+      apiPaths.document.signMultipartParts,
+      body,
+      { skipGlobalErrorToast: true },
+    ),
+
+  /**
+   * 查询已上传分片
+   * @param {ListMultipartPartsRequest} body 任务编号
+   * @returns {ApiResponse<ListMultipartPartsResult>} 已上传分片
+   */
+  listMultipartParts: (body: ListMultipartPartsRequest): Promise<ApiResponse<ListMultipartPartsResult>> =>
+    request.post<ListMultipartPartsResult, ApiResponse<ListMultipartPartsResult>>(
+      apiPaths.document.listMultipartParts,
+      body,
+      { skipGlobalErrorToast: true },
+    ),
+
+  /**
+   * 合并分片
+   * @param {CompleteMultipartRequest} body 任务编号与 etag
+   * @returns {ApiResponse<CompleteMultipartResult>} 对象键
+   */
+  completeMultipart: (body: CompleteMultipartRequest): Promise<ApiResponse<CompleteMultipartResult>> =>
+    request.post<CompleteMultipartResult, ApiResponse<CompleteMultipartResult>>(
+      apiPaths.document.completeMultipart,
+      body,
+      { skipGlobalErrorToast: true },
+    ),
+
+  /**
+   * 取消分片上传
+   * @param {AbortMultipartRequest} body 任务编号
+   * @returns {ApiResponse<null>} null
+   */
+  abortMultipart: (body: AbortMultipartRequest): Promise<ApiResponse<null>> =>
+    request.post<null, ApiResponse<null>>(apiPaths.document.abortMultipart, body, { skipGlobalErrorToast: true }),
 
   /**
    * 列出知识库下的文档
@@ -33,7 +109,7 @@ const documentService = {
    * 在直传完成后登记文档
    * - 此时尚未解析
    * @param {string} datasetId 知识库编号
-   * @param {RegisterDocumentRequest} body 文件名、对象键与大小
+   * @param {RegisterDocumentRequest} body 文件名、对象键、大小与哈希
    * @returns {ApiResponse<DocumentView>} 登记后的文档
    */
   register: (datasetId: string, body: RegisterDocumentRequest): Promise<ApiResponse<DocumentView>> =>
@@ -114,19 +190,20 @@ const documentService = {
   /**
    * 把文件直传到预签名地址
    * - 预签名只覆盖 Host
-   * - 使用 ArrayBuffer，避免浏览器自动加上 Content-Type 导致对象存储返回 403
+   * - 使用 Blob 切片，避免浏览器自动加上 Content-Type 导致对象存储返回 403
    * - 上传失败时抛出错误
-   * @param {UploadUrlResponse} upload 预签名上传信息
-   * @param {File} file 待上传文件
-   * @returns {void} 无返回值
+   * @param {string} uploadUrl 预签名地址
+   * @param {Blob} body 整包或分片内容
+   * @param {{ signal?: AbortSignal; onProgress?: (loaded: number, total: number) => void }} [options] 取消与进度
+   * @returns {string} 对象存储返回的 ETag，整包上传可能为空
    */
-  putToStorage: async (upload: UploadUrlResponse, file: File): Promise<void> => {
-    const body = await file.arrayBuffer();
-    const res = await fetch(upload.uploadUrl, {
-      method: upload.method,
-      body,
-    });
-    if (!res.ok) throw new Error('文件上传失败');
+  putToStorage: async (
+    uploadUrl: string,
+    body: Blob,
+    options?: { signal?: AbortSignal; onProgress?: (loaded: number, total: number) => void },
+  ): Promise<string> => {
+    const payload = await body.arrayBuffer();
+    return putWithProgress(uploadUrl, new Blob([payload]), options);
   },
 };
 

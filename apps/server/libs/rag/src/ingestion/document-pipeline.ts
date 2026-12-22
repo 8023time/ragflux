@@ -26,6 +26,8 @@ import { parseFile, type ParsedBlock, type TextSegment } from './parse-file.js';
 
 const MAX_CHUNKS = 2000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/** 解析仍整文件读入内存。上传可以更大，超过该上限的文档登记后会解析失败。 */
+const MAX_PARSE_BYTES = 32 * 1024 * 1024;
 const ACTIVE_ATTEMPTS = 3;
 const EMBED_BATCH = 16;
 const LOCK_REFRESH_MS = 20_000;
@@ -161,7 +163,13 @@ async function parseDocument(deps: DocumentDeps, ctx: DocumentContext): Promise<
   if (!loaded.document.r2Key) {
     throw new Error('文件不存在');
   }
+  if (toSizeBytes(loaded.document.sizeBytes) > MAX_PARSE_BYTES) {
+    throw new Error('文件超过解析上限');
+  }
   const file = await deps.storage.get(loaded.document.r2Key);
+  if (file.length > MAX_PARSE_BYTES) {
+    throw new Error('文件超过解析上限');
+  }
   ctx.file = file;
   ctx.r2Key = loaded.document.r2Key;
   ctx.blocks = await parseFile(loaded.document.name, file);
@@ -374,7 +382,12 @@ function positionsForBlock(block: ParsedBlock, start: number, end: number): Chun
  * @param pageNumber 片段所在页码
  * @returns 合并后的定位矩形
  */
-function positionsForSegments(segments: TextSegment[], start: number, end: number, pageNumber: number): ChunkPosition[] {
+function positionsForSegments(
+  segments: TextSegment[],
+  start: number,
+  end: number,
+  pageNumber: number,
+): ChunkPosition[] {
   const positions: ChunkPosition[] = [];
   for (const segment of segments) {
     if (segment.end <= start || segment.start >= end) {
@@ -397,10 +410,14 @@ function positionsForSegments(segments: TextSegment[], start: number, end: numbe
  * @param error 原始错误
  * @returns 失败原因
  */
+function toSizeBytes(value: number | bigint): number {
+  return typeof value === 'bigint' ? Number(value) : value;
+}
+
 function readableError(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   const known = text.match(
-    /没有解析出内容|不支持的文件类型|知识库未绑定视觉模型|知识库未绑定嵌入模型|解析结果过多|分块数量过多|图片过大|文件不存在|视觉模型调用失败|嵌入模型调用失败|嵌入模型返回结果不完整|嵌入向量格式不正确|对象内容为空/,
+    /没有解析出内容|不支持的文件类型|知识库未绑定视觉模型|知识库未绑定嵌入模型|解析结果过多|分块数量过多|图片过大|文件不存在|文件超过解析上限|视觉模型调用失败|嵌入模型调用失败|嵌入模型返回结果不完整|嵌入向量格式不正确|对象内容为空/,
   );
   return known?.[0] ?? '文档解析失败';
 }

@@ -1,5 +1,8 @@
 import { globalConfig } from '@ragflux/config';
 import { z } from 'zod';
+import { resolveStorageOptions } from './storage-options.js';
+
+const optionalText = z.string().optional().default('');
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production']).default('development'),
@@ -11,12 +14,19 @@ const envSchema = z.object({
   DB_USER: z.string().min(1, '请设置 DB_USER'),
   DB_PASSWORD: z.string().default(''),
   DB_DATABASE: z.string().min(1, '请设置 DB_DATABASE'),
-  R2_REGION: z.string().min(1, '请设置 R2_REGION'),
-  R2_ENDPOINT: z.string().min(1, '请设置 R2_ENDPOINT'),
-  R2_ACCESS_KEY_ID: z.string().min(1, '请设置 R2_ACCESS_KEY_ID'),
-  R2_SECRET_ACCESS_KEY: z.string().min(1, '请设置 R2_SECRET_ACCESS_KEY'),
-  R2_BUCKET_NAME: z.string().min(1, '请设置 R2_BUCKET_NAME'),
-  R2_PUBLIC_BASE_URL: z.string().min(1, '请设置 R2_PUBLIC_BASE_URL'),
+  STORAGE_PROVIDER: z.enum(['r2', 'minio']).default('r2'),
+  R2_REGION: optionalText,
+  R2_ENDPOINT: optionalText,
+  R2_ACCESS_KEY_ID: optionalText,
+  R2_SECRET_ACCESS_KEY: optionalText,
+  R2_BUCKET_NAME: optionalText,
+  R2_PUBLIC_BASE_URL: optionalText,
+  MINIO_REGION: optionalText,
+  MINIO_ENDPOINT: optionalText,
+  MINIO_ACCESS_KEY: optionalText,
+  MINIO_SECRET_KEY: optionalText,
+  MINIO_BUCKET: optionalText,
+  MINIO_PUBLIC_BASE_URL: optionalText,
   JWT_SECRET: z.string().min(1, '请设置 JWT_SECRET'),
   RESEND_API_KEY: z.string().min(1, '请设置 RESEND_API_KEY'),
   RESEND_FROM_EMAIL: z.string().email('请设置有效的 RESEND_FROM_EMAIL'),
@@ -39,6 +49,14 @@ export function loadAppConfig() {
   const isProduction = env.NODE_ENV === 'production';
   const corsOrigins = isProduction ? [globalConfig.production.urls.web] : [];
 
+  let storage;
+  try {
+    storage = resolveStorageOptions(env);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`\n环境变量配置无效：\n  - storage: ${message}`);
+  }
+
   return {
     environment: env.NODE_ENV,
     isProduction,
@@ -55,16 +73,7 @@ export function loadAppConfig() {
       password: env.DB_PASSWORD,
       database: env.DB_DATABASE,
     },
-    storage: {
-      r2: {
-        region: env.R2_REGION,
-        endpoint: env.R2_ENDPOINT,
-        accessKeyId: env.R2_ACCESS_KEY_ID,
-        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-        bucketName: env.R2_BUCKET_NAME,
-        publicBaseUrl: env.R2_PUBLIC_BASE_URL,
-      },
-    },
+    storage,
     auth: {
       secret: env.JWT_SECRET,
       expiresIn: { access: '15m' as const, refresh: '7d' as const },

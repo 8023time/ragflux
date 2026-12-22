@@ -43,6 +43,33 @@ export class DocumentRepository {
     return this.database.client.orm.public.Document.where((row) => row.id.eq(documentId)).first();
   }
 
+  /** 在指定知识库中查找相同哈希和大小的已登记文档，供秒传复用对象。
+   * 查询必须带 datasetId，避免跨库命中别人的文件。
+   * @param datasetId 知识库编号
+   * @param fileHash 文件哈希
+   * @param sizeBytes 文件大小
+   * @returns 文档记录，不存在时返回 null
+   */
+  findByDatasetHash(datasetId: string, fileHash: string, sizeBytes: number) {
+    return this.database.client.orm.public.Document.where((row) => row.datasetId.eq(datasetId))
+      .where((row) => row.fileHash.eq(fileHash))
+      .where((row) => row.sizeBytes.eq(sizeBytes))
+      .first();
+  }
+
+  /** 统计仍引用同一对象键的文档数。秒传复制失败时用于避免误删共享对象。
+   * @param r2Key 对象键
+   * @returns 引用数量
+   */
+  async countByR2Key(r2Key: string): Promise<number> {
+    const result = await this.database.client.orm.public.Document.where((row) => row.r2Key.eq(r2Key)).aggregate(
+      (agg) => ({
+        total: agg.count(),
+      }),
+    );
+    return Number(result.total);
+  }
+
   /** 批量查询文档进度。只选择进度接口用到的列。
    * @param documentIds 文档编号列表
    * @returns 文档进度字段
@@ -61,7 +88,7 @@ export class DocumentRepository {
    * @param data 文档登记数据
    * @returns 新建的文档记录
    */
-  create(data: { datasetId: string; name: string; r2Key: string; sizeBytes: number }) {
+  create(data: { datasetId: string; name: string; r2Key: string; sizeBytes: number; fileHash: string }) {
     const parseVersion = 1;
     return this.database.client.transaction(async (tx) => {
       const row = await tx.orm.public.Document.create({
@@ -69,6 +96,7 @@ export class DocumentRepository {
         datasetId: data.datasetId,
         name: data.name,
         r2Key: data.r2Key,
+        fileHash: data.fileHash,
         sizeBytes: data.sizeBytes,
         status: 'pending',
         progress: 0,

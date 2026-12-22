@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e4f5ed39a3e6ba38393d5a8bce15e3d34a36dcc6609276813970e2c73e7057df'>;
+  StorageHashBase<'2aef4e716f64979d7281f4e35acad37a441ce42e0e2b28b4f9c112ed7d6ea165'>;
 export type ExecutionHash =
   ExecutionHashBase<'52c059737b60767400ab9bfc5006676baa772d74decf266cf2b5e7a6b7f8ef28'>;
 export type ProfileHash =
@@ -296,7 +296,7 @@ export type FieldOutputTypes = {
       readonly parseVersion: CodecTypes['pg/int4@1']['output'];
       readonly progress: CodecTypes['pg/int4@1']['output'];
       readonly r2Key: CodecTypes['pg/text@1']['output'];
-      readonly sizeBytes: CodecTypes['pg/int4@1']['output'];
+      readonly sizeBytes: CodecTypes['pg/int8number@1']['output'];
       readonly status: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
@@ -408,7 +408,7 @@ export type FieldInputTypes = {
       readonly parseVersion: CodecTypes['pg/int4@1']['input'];
       readonly progress: CodecTypes['pg/int4@1']['input'];
       readonly r2Key: CodecTypes['pg/text@1']['input'];
-      readonly sizeBytes: CodecTypes['pg/int4@1']['input'];
+      readonly sizeBytes: CodecTypes['pg/int8number@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
@@ -520,7 +520,7 @@ export type StorageColumnTypes = {
       readonly parse_version: CodecTypes['pg/int4@1']['output'];
       readonly progress: CodecTypes['pg/int4@1']['output'];
       readonly r2_key: CodecTypes['pg/text@1']['output'];
-      readonly size_bytes: CodecTypes['pg/int4@1']['output'];
+      readonly size_bytes: CodecTypes['pg/int8number@1']['output'];
       readonly status: CodecTypes['pg/text@1']['output'];
       readonly updated_at: CodecTypes['pg/timestamptz-string@1']['output'];
     };
@@ -632,7 +632,7 @@ export type StorageColumnInputTypes = {
       readonly parse_version: CodecTypes['pg/int4@1']['input'];
       readonly progress: CodecTypes['pg/int4@1']['input'];
       readonly r2_key: CodecTypes['pg/text@1']['input'];
-      readonly size_bytes: CodecTypes['pg/int4@1']['input'];
+      readonly size_bytes: CodecTypes['pg/int8number@1']['input'];
       readonly status: CodecTypes['pg/text@1']['input'];
       readonly updated_at: CodecTypes['pg/timestamptz-string@1']['input'];
     };
@@ -746,7 +746,7 @@ export namespace Models {
     parseVersion: CodecTypes['pg/int4@1']['output'];
     progress: CodecTypes['pg/int4@1']['output'];
     r2Key: CodecTypes['pg/text@1']['output'];
-    sizeBytes: CodecTypes['pg/int4@1']['output'];
+    sizeBytes: CodecTypes['pg/int8number@1']['output'];
     status: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     readonly [RelationKeys]?: never;
@@ -1180,12 +1180,12 @@ type ContractBase = Omit<
                   };
                 };
                 readonly size_bytes: {
-                  readonly nativeType: 'int4';
-                  readonly codecId: 'pg/int4@1';
+                  readonly nativeType: 'int8';
+                  readonly codecId: 'pg/int8number@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                    readonly value: DefaultLiteralValue<'pg/int8number@1', '0'>;
                   };
                 };
                 readonly status: {
@@ -1206,6 +1206,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 't_document_dataset_id_file_hash_idx_e7f45128';
+                  readonly prefix: 't_document_dataset_id_file_hash_idx';
+                  readonly columns: readonly ['dataset_id', 'file_hash'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 't_document_dataset_id_idx_9e269cbc';
                   readonly prefix: 't_document_dataset_id_idx';
@@ -1839,7 +1845,7 @@ type ContractBase = Omit<
               };
               readonly sizeBytes: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int8number@1' };
               };
               readonly status: {
                 readonly nullable: false;

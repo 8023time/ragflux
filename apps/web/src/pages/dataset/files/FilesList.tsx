@@ -20,17 +20,16 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { RagFluxTable, type RagFluxTableColumn } from '@/components/ragFlux-table';
 import { FileIcon } from '@/components/ui/FileIcon';
 import {
-  useCreateUploadUrl,
   useDeleteDocument,
   useDocumentListCache,
   useDownloadDocument,
   useParseDocument,
-  useRegisterDocument,
   useStopDocument,
   useUpdateDocument,
-  useUploadToStorage,
 } from '@/hooks/use-document-request';
+import { UploadTaskList } from './components/UploadTaskList';
 import { useFilesList } from './hooks/use-files-list';
+import { useUploadTasks } from './hooks/use-upload-tasks';
 import { PIPELINE, STATUS_TEXT } from './status';
 import { routePaths } from '@/routes';
 import { formatDate } from '@/utils/date';
@@ -40,46 +39,21 @@ export function FilesList() {
   const { page, setPage, pageSize, setPageSize, total, filesList, loading, failed, isEmpty, keyword, setKeyword } =
     useFilesList();
   const { reload } = useDocumentListCache();
-  const { createUploadUrl } = useCreateUploadUrl();
-  const { registerDocument } = useRegisterDocument();
   const { downloadDocument } = useDownloadDocument();
   const { stopDocument } = useStopDocument();
   const { parseDocument } = useParseDocument();
   const { updateDocument } = useUpdateDocument();
   const { deleteDocument } = useDeleteDocument();
-  const { uploadToStorage } = useUploadToStorage();
-  const [uploading, setUploading] = useState(false);
+  const { tasks, enqueue, pause, resume, cancel, clearFinished } = useUploadTasks();
+  const uploading = tasks.some(
+    (task) => task.status === 'queued' || task.status === 'hashing' || task.status === 'uploading',
+  );
   const [uploadOpen, setUploadOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<DocumentView | null>(null);
 
-  async function uploadFiles(files: File[]) {
-    if (uploading || files.length === 0) return;
-    setUploading(true);
-    try {
-      for (const file of files) {
-        try {
-          const issued = await createUploadUrl({
-            fileName: file.name,
-            sizeBytes: file.size,
-          });
-          if (!issued.data) continue;
-          await uploadToStorage({ upload: issued.data, file });
-          await registerDocument({
-            fileName: file.name,
-            body: {
-              name: file.name,
-              r2Key: issued.data.r2Key,
-              sizeBytes: file.size,
-            },
-          });
-        } catch {
-          // 单个文件失败时继续下一个。拦截器或上传回调已经提示。
-        }
-      }
-      await reload();
-    } finally {
-      setUploading(false);
-    }
+  function uploadFiles(files: File[]) {
+    if (files.length === 0) return;
+    enqueue(files);
   }
 
   async function openPreview(doc: DocumentView) {
@@ -279,16 +253,27 @@ export function FilesList() {
         />
       </div>
 
-      <Modal opened={uploadOpen} onClose={() => setUploadOpen(false)} title="上传文件" centered>
+      <Modal
+        opened={uploadOpen}
+        onClose={() => {
+          setUploadOpen(false);
+          clearFinished();
+          void reload();
+        }}
+        title="上传文件"
+        centered
+        size="lg"
+      >
         <Dropzone onDrop={(files) => uploadFiles(files)} accept={ACCEPT_FILES} loading={uploading} multiple>
           <Stack align="center" gap={4} py="md">
             <Upload size={28} />
             <Text size="sm">拖拽 txt / csv / md / pdf / docx / xlsx / 图片到此处，或点击上传</Text>
             <Text size="xs" c="dimmed">
-              文件经预签名地址直传对象存储，登记后再解析
+              小文件整包直传，大文件分片上传；相同内容可秒传，中断后可续传
             </Text>
           </Stack>
         </Dropzone>
+        <UploadTaskList tasks={tasks} onPause={pause} onResume={resume} onCancel={cancel} />
       </Modal>
 
       <ConfirmModal
