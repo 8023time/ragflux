@@ -1,0 +1,129 @@
+[
+  {
+    "id": "alterType.t_document.size_bytes",
+    "label": "Alter type of \"t_document\".\"size_bytes\" to int8",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "size_bytes",
+        "table": "t_document"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"size_bytes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "t_document",
+          "size_bytes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"size_bytes\"",
+        "sql": "ALTER TABLE \"public\".\"t_document\" ALTER COLUMN \"size_bytes\" TYPE int8 USING \"size_bytes\"::int8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"size_bytes\" has type \"bigint\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "t_document",
+          "size_bytes",
+          "bigint"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "setDefault.t_document.size_bytes",
+    "label": "Set default on \"t_document\".\"size_bytes\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "size_bytes",
+        "table": "t_document"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"size_bytes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "t_document",
+          "size_bytes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "set default on \"size_bytes\"",
+        "sql": "ALTER TABLE \"public\".\"t_document\" ALTER COLUMN \"size_bytes\" SET DEFAULT '0'"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"size_bytes\" has a default",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "t_document",
+          "size_bytes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.t_document.t_document_dataset_id_file_hash_idx_e7f45128",
+    "label": "Create index \"t_document_dataset_id_file_hash_idx_e7f45128\" on \"t_document\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "t_document_dataset_id_file_hash_idx_e7f45128",
+        "table": "t_document"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"t_document_dataset_id_file_hash_idx_e7f45128\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_document_dataset_id_file_hash_idx_e7f45128\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"t_document_dataset_id_file_hash_idx_e7f45128\"",
+        "sql": "CREATE INDEX \"t_document_dataset_id_file_hash_idx_e7f45128\" ON \"public\".\"t_document\" (\"dataset_id\", \"file_hash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"t_document_dataset_id_file_hash_idx_e7f45128\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"t_document_dataset_id_file_hash_idx_e7f45128\""
+        ]
+      }
+    ]
+  }
+]

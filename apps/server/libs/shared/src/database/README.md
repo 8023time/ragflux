@@ -17,17 +17,17 @@
 
 数据库契约的源文件是 [`prisma/contract.prisma`](prisma/contract.prisma)。所有模型都位于 PostgreSQL 的 `public` schema 中；数据库表名通过 Prisma 的 `@@map` 显式指定。用户、知识库、模型、文档、分块、会话和消息的主键由应用调用 `createId()` 生成，存成去掉连字符的 UUID v7。Outbox 自己的编号仍由数据库自增，`aggregate_id` 保存对应业务编号。
 
-| 模型              | 表                   | 说明                                              |
-| ----------------- | -------------------- | ------------------------------------------------- |
-| `User`            | `t_user`             | 用户                                              |
-| `Dataset`         | `t_dataset`          | 知识库                                            |
-| `UserModel`       | `t_user_model`       | 嵌入模型和视觉模型，`kind` 为 `embed` 或 `vision` |
-| `Document`        | `t_document`         | 文档及解析进度                                    |
-| `Chunk`           | `t_chunk`            | 文档分块                                          |
-| `Outbox`          | `t_outbox`           | 待发布事件                                        |
-| `Session`         | `t_session`          | 会话                                              |
-| `Message`         | `t_message`          | 会话消息                                          |
-| `MessageCitation` | `t_message_citation` | 消息引用的分块                                    |
+| 模型              | 表                   | 说明                                                         |
+| ----------------- | -------------------- | ------------------------------------------------------------ |
+| `User`            | `t_user`             | 用户                                                         |
+| `Dataset`         | `t_dataset`          | 知识库                                                       |
+| `UserModel`       | `t_user_model`       | 嵌入模型和视觉模型，`kind` 为 `embed` 或 `vision`            |
+| `Document`        | `t_document`         | 文档及解析进度。`size_bytes` 为 bigint，应用侧按 number 读写 |
+| `Chunk`           | `t_chunk`            | 文档分块                                                     |
+| `Outbox`          | `t_outbox`           | 待发布事件                                                   |
+| `Session`         | `t_session`          | 会话                                                         |
+| `Message`         | `t_message`          | 会话消息                                                     |
+| `MessageCitation` | `t_message_citation` | 消息引用的分块                                               |
 
 `contract.json` 和 `contract.d.ts` 都是由契约自动生成的文件，请勿直接编辑。修改 `contract.prisma` 后，进入 `apps/server` 目录执行：
 

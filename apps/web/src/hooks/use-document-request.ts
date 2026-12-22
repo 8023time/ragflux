@@ -1,11 +1,16 @@
 import type { ApiResponse } from '@ragflux/shared/common';
 import type {
+  AbortMultipartRequest,
+  CheckUploadRequest,
+  CompleteMultipartRequest,
   CreateUploadUrlRequest,
   DocumentProgress,
   DocumentView,
+  InitMultipartRequest,
+  ListMultipartPartsRequest,
   RegisterDocumentRequest,
+  SignMultipartPartsRequest,
   UpdateDocumentRequest,
-  UploadUrlResponse,
 } from '@ragflux/shared/document';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -17,6 +22,12 @@ const enum DocumentApiAction {
   FetchDocumentList = 'fetchDocumentList',
   FetchDocumentDetail = 'fetchDocumentDetail',
   CreateUploadUrl = 'createUploadUrl',
+  CheckUpload = 'checkUpload',
+  InitMultipart = 'initMultipart',
+  SignMultipartParts = 'signMultipartParts',
+  ListMultipartParts = 'listMultipartParts',
+  CompleteMultipart = 'completeMultipart',
+  AbortMultipart = 'abortMultipart',
   RegisterDocument = 'registerDocument',
   PreviewDocument = 'previewDocument',
   DownloadDocument = 'downloadDocument',
@@ -96,9 +107,14 @@ export function useFetchDocumentDetail(documentId?: string) {
 export function useUploadToStorage() {
   const { isPending: loading, mutateAsync } = useMutation({
     mutationKey: [DocumentApiAction.UploadToStorage],
-    mutationFn: (input: { upload: UploadUrlResponse; file: File }) =>
-      documentService.putToStorage(input.upload, input.file),
+    mutationFn: (input: {
+      uploadUrl: string;
+      body: Blob;
+      signal?: AbortSignal;
+      onProgress?: (loaded: number, total: number) => void;
+    }) => documentService.putToStorage(input.uploadUrl, input.body, input),
     onError: (error) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
       message.error(error instanceof Error && error.message ? error.message : '文件上传失败');
     },
   });
@@ -113,6 +129,60 @@ export function useCreateUploadUrl() {
   });
 
   return { data, loading: isPending, createUploadUrl: mutateAsync };
+}
+
+export function useCheckUpload() {
+  const { mutateAsync } = useMutation({
+    mutationKey: [DocumentApiAction.CheckUpload],
+    mutationFn: (body: CheckUploadRequest) => documentService.checkUpload(body),
+  });
+
+  return { checkUpload: mutateAsync };
+}
+
+export function useInitMultipart() {
+  const { mutateAsync } = useMutation({
+    mutationKey: [DocumentApiAction.InitMultipart],
+    mutationFn: (body: InitMultipartRequest) => documentService.initMultipart(body),
+  });
+
+  return { initMultipart: mutateAsync };
+}
+
+export function useSignMultipartParts() {
+  const { mutateAsync } = useMutation({
+    mutationKey: [DocumentApiAction.SignMultipartParts],
+    mutationFn: (body: SignMultipartPartsRequest) => documentService.signMultipartParts(body),
+  });
+
+  return { signMultipartParts: mutateAsync };
+}
+
+export function useListMultipartParts() {
+  const { mutateAsync } = useMutation({
+    mutationKey: [DocumentApiAction.ListMultipartParts],
+    mutationFn: (body: ListMultipartPartsRequest) => documentService.listMultipartParts(body),
+  });
+
+  return { listMultipartParts: mutateAsync };
+}
+
+export function useCompleteMultipart() {
+  const { mutateAsync } = useMutation({
+    mutationKey: [DocumentApiAction.CompleteMultipart],
+    mutationFn: (body: CompleteMultipartRequest) => documentService.completeMultipart(body),
+  });
+
+  return { completeMultipart: mutateAsync };
+}
+
+export function useAbortMultipart() {
+  const { mutateAsync } = useMutation({
+    mutationKey: [DocumentApiAction.AbortMultipart],
+    mutationFn: (body: AbortMultipartRequest) => documentService.abortMultipart(body),
+  });
+
+  return { abortMultipart: mutateAsync };
 }
 
 export function useRegisterDocument() {

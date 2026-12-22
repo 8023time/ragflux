@@ -24,7 +24,7 @@ API 启动时注册 `@libs/shared/common` 的响应拦截器与异常过滤器�
 
 ## 开发
 
-数据库、Redis 和 RabbitMQ 用开发 compose 启动，后端在本机运行。先把 `.env.example` 复制为 `.env.dev`。
+数据库、Redis 和 RabbitMQ 用开发 compose 启动，后端在本机运行。先把 `.env.example` 复制为 `.env.dev`。本地对象存储可把 `STORAGE_PROVIDER` 设为 `minio` 并启动 compose 中的 MinIO；生产默认继续使用 Cloudflare R2。
 
 ```bash
 pnpm docker:dev

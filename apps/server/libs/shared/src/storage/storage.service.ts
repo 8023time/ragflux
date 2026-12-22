@@ -1,4 +1,16 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CopyObjectCommand,
+  CreateMultipartUploadCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListPartsCommand,
+  PutObjectCommand,
+  S3Client,
+  UploadPartCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +25,12 @@ export interface UploadToken {
   expiresAt: Date;
 }
 
+export interface StoredPart {
+  partNumber: number;
+  etag: string;
+  sizeBytes: number;
+}
+
 const DEFAULT_EXPIRES_SECONDS = 300;
 const MAX_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
 
@@ -24,7 +42,7 @@ export class StorageService {
   private readonly publicBaseUrl: string;
 
   constructor(configService: ConfigService<AppConfig>) {
-    const storageConfig = configService.getOrThrow('storage').r2;
+    const storageConfig = configService.getOrThrow('storage');
     this.endpoint = storageConfig.endpoint.replace(/\/$/, '');
     this.client = new S3Client({
       region: storageConfig.region,
@@ -33,7 +51,7 @@ export class StorageService {
         accessKeyId: storageConfig.accessKeyId,
         secretAccessKey: storageConfig.secretAccessKey,
       },
-      forcePathStyle: true,
+      forcePathStyle: storageConfig.forcePathStyle,
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
     });
@@ -77,6 +95,42 @@ export class StorageService {
     );
   }
 
+  /** 读取对象大小。对象不存在时返回 null。
+   * @param key 对象键
+   * @returns 字节数，不存在时为 null
+   */
+  async head(key: string): Promise<number | null> {
+    try {
+      const output = await this.client.send(
+        new HeadObjectCommand({
+          Bucket: this.bucketName,
+          Key: this.normalizeKey(key),
+        }),
+      );
+      return output.ContentLength ?? null;
+    } catch (error) {
+      if (isMissing(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** 在同一存储桶内复制对象，供秒传生成独立对象键。
+   * @param sourceKey 已存在的对象键
+   * @param targetKey 新对象键
+   */
+  async copy(sourceKey: string, targetKey: string): Promise<void> {
+    const source = this.normalizeKey(sourceKey);
+    await this.client.send(
+      new CopyObjectCommand({
+        Bucket: this.bucketName,
+        CopySource: `${this.bucketName}/${source}`,
+        Key: this.normalizeKey(targetKey),
+      }),
+    );
+  }
+
   /**
    * 前端直传凭证。
    * SDK 不会把 Content-Type 签进地址，浏览器再带上这个头时 R2 会返回 403。
@@ -101,6 +155,125 @@ export class StorageService {
       headers: {},
       expiresAt: new Date(Date.now() + expiresIn * 1000),
     };
+  }
+
+  /** 创建分片上传任务。
+   * @param key 对象键
+   * @returns 对象存储返回的 uploadId
+   */
+  async createMultipart(key: string): Promise<string> {
+    const output = await this.client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: this.bucketName,
+        Key: this.normalizeKey(key),
+      }),
+    );
+    if (!output.UploadId) {
+      throw new Error('分片上传未返回编号');
+    }
+    return output.UploadId;
+  }
+
+  /** 为单个分片签发预签名 PUT 地址。不签 Content-Type，避免浏览器自动带头导致 403。
+   * @param key 对象键
+   * @param uploadId 分片任务编号
+   * @param partNumber 分片序号，从 1 开始
+   * @param expiresSeconds 有效期秒数
+   * @returns 预签名地址
+   */
+  async presignPart(key: string, uploadId: string, partNumber: number, expiresSeconds: number): Promise<string> {
+    return getSignedUrl(
+      this.client,
+      new UploadPartCommand({
+        Bucket: this.bucketName,
+        Key: this.normalizeKey(key),
+        UploadId: uploadId,
+        PartNumber: partNumber,
+      }),
+      { expiresIn: this.normalizeExpires(expiresSeconds) },
+    );
+  }
+
+  /** 列出分片任务已经收到的分片。任务不存在时返回 null。
+   * @param key 对象键
+   * @param uploadId 分片任务编号
+   * @returns 已上传分片，任务不存在时为 null
+   */
+  async listParts(key: string, uploadId: string): Promise<StoredPart[] | null> {
+    try {
+      const parts: StoredPart[] = [];
+      let marker: string | undefined;
+      do {
+        const output = await this.client.send(
+          new ListPartsCommand({
+            Bucket: this.bucketName,
+            Key: this.normalizeKey(key),
+            UploadId: uploadId,
+            PartNumberMarker: marker,
+          }),
+        );
+        for (const part of output.Parts ?? []) {
+          if (!part.PartNumber || !part.ETag) {
+            throw new Error('分片信息不完整');
+          }
+          parts.push({
+            partNumber: part.PartNumber,
+            etag: part.ETag,
+            sizeBytes: part.Size ?? 0,
+          });
+        }
+        marker = output.IsTruncated ? output.NextPartNumberMarker : undefined;
+      } while (marker);
+      return parts;
+    } catch (error) {
+      if (isMissingUpload(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** 按分片序号合并。调用方保证分片齐全且 etag 正确。
+   * @param key 对象键
+   * @param uploadId 分片任务编号
+   * @param parts 已上传分片
+   */
+  async completeMultipart(key: string, uploadId: string, parts: StoredPart[]): Promise<void> {
+    const ordered = [...parts].sort((left, right) => left.partNumber - right.partNumber);
+    await this.client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: this.bucketName,
+        Key: this.normalizeKey(key),
+        UploadId: uploadId,
+        MultipartUpload: {
+          Parts: ordered.map((part) => ({
+            PartNumber: part.partNumber,
+            ETag: part.etag,
+          })),
+        },
+      }),
+    );
+  }
+
+  /** 取消分片上传。任务已不存在时视为成功。
+   * @param key 对象键
+   * @param uploadId 分片任务编号
+   */
+  async abortMultipart(key: string, uploadId: string): Promise<void> {
+    try {
+      await this.client.send(
+        new AbortMultipartUploadCommand({
+          Bucket: this.bucketName,
+          Key: this.normalizeKey(key),
+          UploadId: uploadId,
+        }),
+      );
+    } catch (error) {
+      if (isMissingUpload(error) || isMissing(error)) {
+        return;
+      }
+      throw error;
+    }
   }
 
   /**
@@ -142,4 +315,28 @@ export class StorageService {
     }
     return Math.floor(expiresSeconds);
   }
+}
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : '';
+}
+
+function statusCode(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object' || !('$metadata' in error)) {
+    return undefined;
+  }
+  const metadata = error.$metadata;
+  if (!metadata || typeof metadata !== 'object' || !('httpStatusCode' in metadata)) {
+    return undefined;
+  }
+  return typeof metadata.httpStatusCode === 'number' ? metadata.httpStatusCode : undefined;
+}
+
+function isMissing(error: unknown): boolean {
+  const name = errorName(error);
+  return name === 'NotFound' || name === 'NoSuchKey' || name === 'NoSuchBucket' || statusCode(error) === 404;
+}
+
+function isMissingUpload(error: unknown): boolean {
+  return errorName(error) === 'NoSuchUpload';
 }

@@ -23,7 +23,7 @@ services:
       - ./dockerStore/postgres:/var/lib/postgresql
       - ./dockerStore/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$DB_USER\" -d \"$$DB_DATABASE\""]
+      test: ["CMD-SHELL", 'pg_isready -U "$$DB_USER" -d "$$DB_DATABASE"']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -38,11 +38,11 @@ services:
       - "6379:6379"
     env_file:
       - ./apps/server/.env.dev
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes']
     volumes:
       - ./dockerStore/redis:/data
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", 'redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -72,3 +72,25 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
+
+  # 可选对象存储 MinIO。STORAGE_PROVIDER=minio 时使用。
+  # 浏览器直传需要 CORS 暴露 ETag，否则分片合并拿不到分片校验值。
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: ragflux-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    env_file:
+      - ./apps/server/.env.dev
+    environment:
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        export MINIO_ROOT_USER="$$MINIO_ACCESS_KEY"
+        export MINIO_ROOT_PASSWORD="$$MINIO_SECRET_KEY"
+        exec minio server /data --console-address ":9001"
+    volumes:
+      - ./dockerStore/minio:/data

@@ -88,6 +88,7 @@ type DocumentRow = {
   datasetId: string;
   name: string;
   r2Key: string;
+  sizeBytes: number | bigint;
   status: string;
   progress: number;
   parseVersion: number;
